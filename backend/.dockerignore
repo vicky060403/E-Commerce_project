@@ -8,3 +8,16 @@
 *.pem
 *.key
 *.dump
+**/.env*
+**/*.log*
+**/logs/
+**/*.pfx
+**/*.p12
+**/*.jks
+**/*.har
+**/.secrets/
+**/credentials.json
+**/.aws/
+**/.oci/
+**/.coverage*
+mixed_*.csv

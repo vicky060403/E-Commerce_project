@@ -46,8 +46,26 @@ if not local and (
     "secret" not in cfg.model_fields_set or len(cfg.secret) < 32 or not cfg.redis_url
 ):
     raise RuntimeError("Set SECRET and REDIS_URL")
-if cfg.razor_key and not cfg.razor_key.startswith("rzp_test_"):
-    raise RuntimeError("Test keys only")
+
+
+def validate_razorpay(settings: Settings) -> bool:
+    values = (settings.razor_key, settings.razor_secret, settings.webhook_secret)
+    if not any(values):
+        return False
+    if not all(
+        v and v == v.strip() and v.isascii() and v.isprintable() for v in values
+    ):
+        raise RuntimeError("Set RAZOR_KEY, RAZOR_SECRET and WEBHOOK_SECRET together")
+    if not settings.razor_key.removeprefix(
+        "rzp_test_"
+    ).isalnum() or not settings.razor_key.startswith("rzp_test_"):
+        raise RuntimeError("Razorpay test keys only")
+    if len(set(values)) != 3:
+        raise RuntimeError("Use separate Razorpay credentials and webhook secret")
+    return True
+
+
+validate_razorpay(cfg)
 engine = create_async_engine(cfg.database_url, pool_pre_ping=True)
 Session = async_sessionmaker(engine, expire_on_commit=False)
 

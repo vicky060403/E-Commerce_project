@@ -13,7 +13,7 @@ Use the prefix `/api/v1`. Writes require `X-Morrow: 1` except the signed webhook
 | POST /auth/login | email, password | Access JWT and rotating refresh cookie |
 | POST /auth/refresh | Cookie | New token pair |
 | POST /auth/logout | Access JWT | Revoke all sessions |
-| POST /auth/forgot | email | Reset token sent or printed to development API console |
+| POST /auth/forgot | email | Generic acknowledgement. Production uses the mail outbox. Local development uses the interactive reset helper. |
 | POST /auth/reset | token, password | Reset and revoke |
 | POST /auth/change | token holds previous password, password holds new password | Revoke |
 | GET /products | q, category, brand, maximum, sort, offset, limit, after | One row per listing |
@@ -34,6 +34,10 @@ Use the prefix `/api/v1`. Writes require `X-Morrow: 1` except the signed webhook
 For product cursors use default ordering with after equal to the last listing ID. Use offset with price sorts low and high. For orders pass before equal to the last order ID. The browser stores bearer tokens in memory and only the rotating cookie survives reload.
 
 ## Seller and administrator paths
+
+GET /users/me includes manage_accounts. POST /admin/users/search requires the accounts permission. Send optional query, limit (1?50, default 20) and before cursor fields in the JSON body. Pass next as before until next is null. Results include ID, name, email, registration time, status flags and roles. Search text stays out of URLs.
+
+PATCH /admin/users/{id}?approve=false deactivates an account and ends its sessions. Use approve=true to reactivate it. Both moderation and account permissions are required. Self-deactivation is blocked. GET /admin/audit returns the last 100 actions to account administrators.
 
 Seller registration uses POST /sellers with a store name. Moderators use GET /admin and PATCH /admin/sellers/{id}?approve=true. Product creation combines title, category and brand IDs, description, specs, sku, label, mrp, price and stock. Upload an image via POST /products/{id}/images under file. Approval is required after edits. New variants use /products/{id}/variants. Existing variant offers use /listings/{variant}. Inventory PUT requires price, mrp, stock and current version. Shipments advance via PATCH /shipments/{id}?status=PROCESSING. GET /refunds lists requests and PATCH /refunds/{refund} approves. GET /analytics summarizes paid orders.
 

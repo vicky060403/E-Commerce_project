@@ -37,6 +37,10 @@ export default function Operations({
     admin,
   );
   const pending = useData<Record<string, Row[]>>("/admin", admin);
+  const coupons = useData<{ code: string; percent: number; expires: string }[]>(
+    "/coupons",
+    admin,
+  );
   const refunds = useData<
     {
       id: number;
@@ -63,6 +67,56 @@ export default function Operations({
     brands = useData<Row[]>("/brands");
   return (
     <>
+      {admin && (
+        <details>
+          <summary>Discount coupons</summary>
+          {coupons?.map((c) => (
+            <p key={c.code}>
+              <b>{c.code}</b> · {c.percent}% off · Expires{" "}
+              {new Date(c.expires).toLocaleDateString()}
+            </p>
+          ))}
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const data = new FormData(form);
+              try {
+                await write("/coupons", {
+                  code: String(data.get("code")).toUpperCase(),
+                  percent: Number(data.get("percent")),
+                  days: Number(data.get("days")),
+                });
+                form.reset();
+                notify("Coupon created.");
+              } catch {
+                return;
+              }
+            }}
+          >
+            <label>
+              Coupon code
+              <input
+                name="code"
+                required
+                pattern="[a-zA-Z0-9]{3,25}"
+                title="3 to 25 letters or digits"
+              />
+            </label>
+            <div className="row">
+              <label>
+                Discount (%)
+                <input type="number" name="percent" min={1} max={99} required />
+              </label>
+              <label>
+                Valid for (days)
+                <input type="number" name="days" min={1} max={365} required />
+              </label>
+            </div>
+            <button>Create coupon</button>
+          </form>
+        </details>
+      )}
       {failed?.map((x) => (
         <div className="row" key={x.id}>
           Delivery #{x.id} failed {x.failures} times

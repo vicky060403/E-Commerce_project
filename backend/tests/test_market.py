@@ -66,6 +66,25 @@ async def login(c, name):
 
 
 @pytest.mark.asyncio
+async def test_shop_expansion(market):
+    async with d.Session.begin() as s:
+        await seed(s)
+    async with client() as c, client() as admin:
+        products = (await c.get("products")).json()
+        assert len({item["product"] for item in products}) == 20
+        message = {"message": "Help with my order"}
+        assert (await c.post("contact", json=message)).status_code == 401
+        await login(c, "buyer")
+        assert (await c.post("contact", json=message)).status_code == 201
+        assert not (await c.get("notifications")).json()
+        await login(admin, "admin")
+        assert (
+            message["message"]
+            in (await admin.get("notifications")).json()[0]["message"]
+        )
+
+
+@pytest.mark.asyncio
 async def test_rotation(market):
     async with client() as c:
         data = dict(email="user@example.com", password="long-password", name="User")

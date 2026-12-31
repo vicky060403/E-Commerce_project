@@ -7,8 +7,140 @@ from app import db as d
 from app.auth import now, pw
 
 
+async def expand_catalog(s):
+    if not d.local:
+        return
+    existing = set(await s.scalars(select(d.variants.c.sku)))
+    sellers = dict((await s.execute(select(d.sellers.c.name, d.sellers.c.id))).all())
+    brands = dict((await s.execute(select(d.brands.c.name, d.brands.c.id))).all())
+    categories = dict(
+        (await s.execute(select(d.categories.c.name, d.categories.c.id))).all()
+    )
+    for i, (title, category, price, shade, description) in enumerate(
+        [
+            (
+                "Bloom Buds",
+                "Audio",
+                2490,
+                "Rose",
+                "Pocket-sized wireless earbuds with a matching rounded charging case.",
+            ),
+            (
+                "Dune Vase",
+                "Home",
+                980,
+                "Terracotta",
+                "A sculptural ceramic vase with a narrow neck for a single stem.",
+            ),
+            (
+                "Ridge Weekender",
+                "Carry",
+                3290,
+                "Pine",
+                "A roomy travel bag with twin handles and a wide zip opening.",
+            ),
+            (
+                "Pixel Keyboard",
+                "Tech",
+                2790,
+                "Periwinkle",
+                "A compact wireless keyboard with rounded keys and a contrasting space bar.",
+            ),
+            (
+                "Wave Radio",
+                "Audio",
+                1890,
+                "Honey",
+                "A tabletop radio with a tactile tuning dial and fabric speaker grille.",
+            ),
+            (
+                "Ripple Clock",
+                "Home",
+                1290,
+                "Mint",
+                "A quiet wall clock with bold hour markers and a coral second hand.",
+            ),
+            (
+                "Trail Flask",
+                "Carry",
+                890,
+                "Ocean",
+                "A reusable steel bottle with a loop cap for day trips.",
+            ),
+            (
+                "Glide Mouse",
+                "Tech",
+                1490,
+                "Lilac",
+                "A curved wireless mouse with a soft grip and central scroll wheel.",
+            ),
+            (
+                "Solo Microphone",
+                "Audio",
+                3990,
+                "Slate",
+                "A desktop microphone with a pivoting stand for calls and recordings.",
+            ),
+            (
+                "Ember Kettle",
+                "Home",
+                2190,
+                "Paprika",
+                "A rounded stovetop kettle with a high arch handle and pouring spout.",
+            ),
+            (
+                "Fold Wallet",
+                "Carry",
+                790,
+                "Caramel",
+                "A slim folding wallet with stitched edges and a snap closure.",
+            ),
+            (
+                "Frame Mini",
+                "Tech",
+                4590,
+                "Glacier",
+                "A small digital photo frame with a freestanding tabletop base.",
+            ),
+        ],
+        start=8,
+    ):
+        name = ("Studio Fern", "North Works")[i % 2]
+        sku = f"M-{i}"
+        if (
+            sku in existing
+            or name not in sellers
+            or name not in brands
+            or category not in categories
+        ):
+            continue
+        product = await d.add(
+            s,
+            d.products,
+            title=title,
+            category=categories[category],
+            seller=sellers[name],
+            brand=brands[name],
+            description=description,
+            status="approved",
+            specs={"Finish": shade},
+        )
+        await d.add(s, d.images, product=product, url=f"/art/{i}.svg")
+        variant = await d.add(s, d.variants, product=product, sku=sku, label=shade)
+        listing = await d.add(
+            s,
+            d.listings,
+            seller=sellers[name],
+            variant=variant,
+            price=price,
+            mrp=price + 400,
+        )
+        await d.add(s, d.inventory, listing=listing, available=12)
+
+
 async def seed(s):
     if await s.scalar(select(d.roles.c.id)):
+        await expand_catalog(s)
         return
     for role in ("customer", "seller", "admin", "super"):
         await d.add(s, d.roles, name=role)
@@ -69,6 +201,7 @@ async def seed(s):
                 mrp=price + 700,
             )
             await d.add(s, d.inventory, listing=listing_col, available=12)
+    await expand_catalog(s)
     await d.add(
         s, d.coupons, code="HELLO10", percent=10, expires=now() + timedelta(days=365)
     )

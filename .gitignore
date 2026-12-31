@@ -7,6 +7,14 @@ node_modules/
 dist/
 test-results/
 *.log
+*.log.*
+logs/
+*.p12
+*.jks
+.secrets/
+credentials.json
+*.har
+playwright-report/
 celerybeat-schedule*
 backend/mixed_*.csv
 

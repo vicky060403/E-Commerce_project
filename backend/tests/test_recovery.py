@@ -81,7 +81,7 @@ async def test_late_capture(market, monkeypatch, cancelled):
         assert (await buyer.get(f"orders/{oid}")).json()["status"] == "REFUND_PENDING"
         async with d.Session() as s:
             assert await s.scalar(select(func.sum(d.inventory.c.reserved))) == 0
-            assert await s.scalar(select(func.sum(d.inventory.c.available))) == 108
+            assert await s.scalar(select(func.sum(d.inventory.c.available))) == 252
 
 
 @pytest.mark.asyncio

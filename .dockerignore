@@ -9,3 +9,14 @@ frontend/.env*
 !infrastructure/
 !infrastructure/nginx/
 !infrastructure/nginx/default.conf
+**/.env*
+**/logs/
+**/*.log*
+**/*.har
+**/playwright-report/
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/credentials.json
+**/.secrets/

@@ -207,8 +207,12 @@ async def activity(id: int, s: DB, uid: UID):
     p = await payment(s, id)
     return dict(
         p,
-        attempts=await d.rows(s, select(d.attempts).filter_by(payment=p.id)),
-        refunds=await d.rows(s, select(d.refunds).filter_by(payment=p.id)),
+        attempts=await d.rows(
+            s, select(d.attempts).filter_by(payment=p.id).order_by(d.attempts.c.id)
+        ),
+        refunds=await d.rows(
+            s, select(d.refunds).filter_by(payment=p.id).order_by(d.refunds.c.id)
+        ),
     )
 
 
@@ -217,7 +221,31 @@ async def webhook(r: Request, s: DB):
     raw = await r.body()
     check(d.cfg.razor_key)
     signature(d.cfg.webhook_secret, raw, r.headers.get("x-razorpay-signature", ""))
-    event = json.loads(raw)
+    try:
+        event = json.loads(raw)
+    except (ValueError, UnicodeError) as exc:
+        raise HTTPException(400, "Invalid webhook JSON") from exc
+    check(
+        isinstance(event, dict) and isinstance(event.get("event"), str),
+        "Invalid webhook",
+        400,
+    )
+    if event["event"] in ("payment.failed", "payment.captured"):
+        try:
+            item = event["payload"]["payment"]["entity"]
+        except (KeyError, TypeError) as exc:
+            raise HTTPException(400, "Missing payment entity") from exc
+        check(
+            isinstance(item, dict)
+            and all(
+                isinstance(item.get(k), str) and item[k] for k in ("order_id", "id")
+            )
+            and item.get("status") == event["event"].split(".")[1]
+            and item.get("currency") == "INR"
+            and type(item.get("amount")) is int,
+            "Invalid payment entity",
+            400,
+        )
     if not await s.scalar(
         insert(d.webhooks)
         .values(event=hashlib.sha256(raw).hexdigest(), kind=event["event"])
@@ -226,11 +254,17 @@ async def webhook(r: Request, s: DB):
     ):
         return {"duplicate": True}
     if event["event"] == "payment.failed":
-        item = event["payload"]["payment"]["entity"]
         p = await d.one(s, select(d.payments).filter_by(gateway=item["order_id"]))
         check(p and p.gateway, "Unknown order", 404)
         o = await d.lookup(s, d.orders, p.order_id, True)
         p = await payment(s, o.id)
+        check(item["amount"] == minor(o), "Payment amount mismatch", 409)
+        if await s.scalar(
+            select(d.attempts.c.id).filter_by(
+                payment=p.id, reference=item["id"], status="failed"
+            )
+        ):
+            return {"duplicate": True}
         if o.status == "PENDING_PAYMENT" and p.status != "paid":
             await d.add(
                 s, d.attempts, payment=p.id, status="failed", reference=item["id"]
@@ -240,7 +274,6 @@ async def webhook(r: Request, s: DB):
             )
         return {"received": True}
     if event["event"] == "payment.captured":
-        item = event["payload"]["payment"]["entity"]
         p = await d.one(s, select(d.payments).filter_by(gateway=item["order_id"]))
         check(p and p.gateway, "Unknown order", 404)
         o = await d.lookup(s, d.orders, p.order_id, True)

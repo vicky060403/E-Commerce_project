@@ -6,10 +6,50 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 
+from app import accounts
 from app import db as d
 from app.auth import DB, UID, allowed, check, decode, digest
 
 api = APIRouter()
+
+
+class AccountSearch(BaseModel):
+    query: str = Field("", max_length=150, pattern=r"^[^\x00]*$")
+    before: int | None = Field(None, ge=1, le=2147483647)
+    limit: int = Field(20, ge=1, le=50)
+
+
+@api.post("/admin/users/search")
+async def search_accounts(body: AccountSearch, s: DB, uid: UID):
+    return await accounts.directory(s, uid, body.query.strip(), body.before, body.limit)
+
+
+class Contact(BaseModel):
+    message: str = Field(min_length=5, max_length=1000)
+
+
+@api.post("/contact", status_code=201)
+async def contact(body: Contact, s: DB, uid: UID):
+    message = body.message.strip()
+    check(len(message) >= 5 and "\x00" not in message, "Please enter a message", 422)
+    admins = (
+        await s.scalars(
+            select(d.members.c.user)
+            .join(d.roles, d.roles.c.id == d.members.c.role)
+            .where(d.roles.c.name.in_(["admin", "super"]))
+            .distinct()
+        )
+    ).all()
+    check(admins, "Support unavailable", 503)
+    user = await d.lookup(s, d.users, uid)
+    for admin in admins:
+        await d.add(
+            s,
+            d.notes,
+            user=admin,
+            message=f"Contact request from {user.email} · {message}",
+        )
+    return {"received": True}
 
 
 @api.get("/admin/deliveries")

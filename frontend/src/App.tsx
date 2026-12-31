@@ -1,6 +1,9 @@
 import { useState } from "react";
+import Footer from "./Footer";
 import {
   Link,
+  NavLink,
+  useLocation,
   Routes,
   Route,
   useNavigate,
@@ -10,6 +13,7 @@ import {
 import { useSelector } from "react-redux";
 import { useData, useResource } from "./service";
 import { lazy, Suspense } from "react";
+import { About, Contact, Spotlight } from "./Storefront";
 import {
   Heart,
   ShoppingBag,
@@ -17,7 +21,6 @@ import {
   UserRound,
   Plus,
   Minus,
-  ArrowUpRight,
   ArrowRight,
   AudioLines,
   Lamp,
@@ -26,8 +29,19 @@ import {
   LayoutGrid,
   Sun,
 } from "lucide-react";
-import { api, useMe, write, notify, money, type Product } from "./service";
+import {
+  api,
+  query,
+  useMe,
+  write,
+  notify,
+  money,
+  type Product,
+} from "./service";
 const Account = lazy(() => import("./Account"));
+const ForgotPassword = lazy(() =>
+  import("./Account").then((m) => ({ default: m.ForgotPassword })),
+);
 
 type Basket = {
   lines: Product[];
@@ -139,10 +153,12 @@ function Shop() {
   const q = params.get("q") || "",
     category = params.get("category") || "",
     sort = params.get("sort") || "new",
+    maximum = params.get("maximum") || "",
     page = Number(params.get("page") || 0);
+  const filtersNow = { q, category, sort, ...(maximum ? { maximum } : {}) };
   const feed = useResource<Product[]>(
     "/products?" +
-      new URLSearchParams({ q, category, sort, offset: String(page * 24) }),
+      new URLSearchParams({ ...filtersNow, offset: String(page * 24) }),
   );
   if (feed.isError)
     return <Retry label="the collection" retry={() => feed.refetch()} />;
@@ -155,72 +171,77 @@ function Shop() {
       : result;
   return (
     <>
-      {!category && !q && !page && (
-        <section className="hero">
-          <div>
-            <span className="eyebrow">
-              <Sun size={16} /> THE EDIT · 01
-            </span>
-            <h1>
-              Sound in
-              <br />
-              full colour<span>.</span>
-            </h1>
-            <p>Meet the Arc Studio Headphones.</p>
-            <Link className="primary" to="/product/1">
-              Shop the edit <ArrowUpRight size={18} />
-            </Link>
-          </div>
-          <div className="orbit">
-            <img alt="Apricot headphones" src="/art/0.svg" />
-          </div>
-          <span className="stamp">
-            ARC
-            <br />
-            STUDIO
-          </span>
-        </section>
-      )}
-      <div className="row my-7">
+      {!category && !q && !page && !maximum && <Spotlight />}
+      <div className="row my-7 shop-tools">
         <h2>
           {q ? "Results for “" + q + "”" : category || "Shop the collection"}
         </h2>
         <select
+          aria-label="Maximum price"
+          value={maximum}
+          onChange={(e) =>
+            set({
+              q,
+              category,
+              sort,
+              ...(e.target.value ? { maximum: e.target.value } : {}),
+            })
+          }
+        >
+          <option value="">All prices</option>
+          {[1000, 2000, 3000, 5000].map((price) => (
+            <option value={price} key={price}>
+              Up to {money(price)}
+            </option>
+          ))}
+        </select>
+        <select
           aria-label="Sort"
           value={sort}
-          onChange={(e) => set({ q, category, sort: e.target.value })}
+          onChange={(e) => set({ ...filtersNow, sort: e.target.value })}
         >
           <option value="new">Featured</option>
           <option value="low">Price ↑</option>
           <option value="high">Price ↓</option>
         </select>
       </div>
-      <div className="flex gap-2 mb-6 overflow-auto">
+      <div className="flex gap-2 mb-6 flex-wrap categories">
         {filters.map(([label, Icon], i) => (
           <button
             className={
               "pill " + (category === (i ? label : "") ? "chosen" : "")
             }
             key={label}
-            onClick={() => set({ category: i ? label : "", sort })}
+            aria-pressed={category === (i ? label : "")}
+            onClick={() => set({ ...filtersNow, category: i ? label : "" })}
           >
             <Icon size={17} />
             {label}
           </button>
         ))}
       </div>
+      {(category || maximum || q) && (
+        <div className="row mb-5">
+          <span aria-live="polite">
+            {items?.length ?? 0} results on this page
+          </span>
+          <Link className="underline" to="/">
+            Reset filters
+          </Link>
+        </div>
+      )}
       <Grid items={items} />
       <div className="row my-8">
         {page > 0 && (
           <button
-            onClick={() => set({ q, category, sort, page: String(page - 1) })}
+            onClick={() => set({ ...filtersNow, page: String(page - 1) })}
           >
             Previous
           </button>
         )}
         {result?.length === 24 && (
           <button
-            onClick={() => set({ q, category, sort, page: String(page + 1) })}
+            onClick={() => set({ ...filtersNow, page: String(page + 1) })}
           >
             Next
           </button>
@@ -322,7 +343,18 @@ function Bag() {
     );
   return (
     <section className="panel">
-      <h2>Shopping bag</h2>
+      <div className="row">
+        <h2>Shopping bag</h2>
+        <button
+          onClick={async () => {
+            if (!window.confirm("Remove all items from your bag?")) return;
+            await write("/cart", {}, "delete");
+            set("");
+          }}
+        >
+          Clear bag
+        </button>
+      </div>
       {bag.lines.map((x) => (
         <div key={x.id} className="line">
           <img src={x.image || "/art/6.svg"} width="72" alt="" />
@@ -349,14 +381,32 @@ function Bag() {
         className="row"
         onSubmit={async (e) => {
           e.preventDefault();
-          const value = String(new FormData(e.currentTarget).get("coupon"));
-          await api.get("/cart", { params: { code: value } });
-          set(value);
+          const value = String(new FormData(e.currentTarget).get("coupon"))
+            .trim()
+            .toUpperCase();
+          try {
+            await api.get("/cart", { params: { code: value } });
+            set(value);
+          } catch {
+            return;
+          }
         }}
       >
-        <input name="coupon" placeholder="Coupon code" />
+        <input
+          name="coupon"
+          placeholder="Coupon code"
+          aria-label="Coupon code"
+          required
+          maxLength={25}
+        />
         <button>Apply</button>
       </form>
+      {code && (
+        <div className="row">
+          <span role="status">{code} applied</span>
+          <button onClick={() => set("")}>Remove coupon</button>
+        </div>
+      )}
       {(["subtotal", "discount", "shipping", "tax", "total"] as const).map(
         (k) => (
           <div key={k} className="row capitalize">
@@ -427,19 +477,97 @@ async function pay(id: number) {
     );
   }
   if (!start.key) return verify();
-  const script = document.createElement("script");
-  script.src = "https://checkout.razorpay.com/v1/checkout.js";
-  script.onload = () =>
-    new (
-      window as unknown as {
-        Razorpay: new (options: unknown) => { open: () => void };
-      }
-    ).Razorpay({
+  const sdk = window as unknown as {
+    Razorpay?: new (options: unknown) => { open: () => void };
+  };
+  if (!sdk.Razorpay) {
+    await new Promise<void>((resolve, reject) => {
+      const script = document.createElement("script");
+      const timeout = window.setTimeout(
+        () => script.onerror?.(new Event("error")),
+        15000,
+      );
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => {
+        clearTimeout(timeout);
+        resolve();
+      };
+      script.onerror = () => {
+        clearTimeout(timeout);
+        script.remove();
+        reject(new Error("Checkout unavailable"));
+      };
+      document.body.append(script);
+    });
+  }
+  await new Promise<void>((resolve, reject) => {
+    if (!sdk.Razorpay) return reject(new Error("Checkout unavailable"));
+    let verifying = false;
+    new sdk.Razorpay({
       ...start,
-      handler: (r: Record<string, string>) =>
-        verify(r.razorpay_payment_id, r.razorpay_signature),
+      modal: {
+        ondismiss: () => {
+          if (verifying) return;
+          notify("Checkout closed. Check payment activity before retrying.");
+          void query.invalidateQueries();
+          resolve();
+        },
+      },
+      handler: async (r: Record<string, string>) => {
+        if (verifying) return;
+        verifying = true;
+        try {
+          await verify(r.razorpay_payment_id, r.razorpay_signature);
+        } catch {
+          notify(
+            "Payment confirmation pending. Check payment activity before retrying.",
+          );
+          void query.invalidateQueries();
+        } finally {
+          resolve();
+        }
+      },
     }).open();
-  document.body.append(script);
+  });
+}
+function PaymentActivity({ id }: { id: number }) {
+  const [open, setOpen] = useState(false);
+  const activity = useResource<{
+    status: string;
+    attempts: { id: number; status: string; created: string }[];
+    refunds: { id: number; status: string; amount: string }[];
+  }>("/payments/" + id, open);
+  return (
+    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>Payment activity</summary>
+      {open &&
+        (activity.isError ? (
+          <Retry label="payment activity" retry={() => activity.refetch()} />
+        ) : activity.data ? (
+          <>
+            <p role="status">Payment status: {activity.data.status}</p>
+            {activity.data.attempts.map((a) => (
+              <p key={a.id}>
+                {new Date(a.created).toLocaleString()} · {a.status}
+              </p>
+            ))}
+            {activity.data.refunds.map((r) => (
+              <p key={r.id}>
+                Refund {money(r.amount)} · {r.status}
+              </p>
+            ))}
+            <button
+              disabled={activity.isFetching}
+              onClick={() => query.invalidateQueries()}
+            >
+              Refresh payment status
+            </button>
+          </>
+        ) : (
+          <p role="status">Checking payment…</p>
+        ))}
+    </details>
+  );
 }
 type OrderData = {
   id: number;
@@ -453,6 +581,7 @@ type OrderData = {
 };
 function Order({ o }: { o: OrderData }) {
   const id = o.id;
+  const [paying, setPaying] = useState(false);
   return (
     <section className="panel">
       <h3>
@@ -471,12 +600,30 @@ function Order({ o }: { o: OrderData }) {
         </p>
       ))}
       {o.status === "PENDING_PAYMENT" && (
-        <button className="primary" onClick={() => pay(id)}>
-          Pay in test mode
+        <button
+          className="primary"
+          disabled={paying}
+          onClick={async () => {
+            setPaying(true);
+            try {
+              await pay(id);
+            } catch {
+              notify(
+                "Checkout unavailable. Check payment activity before retrying.",
+              );
+            } finally {
+              setPaying(false);
+            }
+          }}
+        >
+          {paying ? "Opening checkout…" : "Pay in test mode"}
         </button>
       )}
       {["PENDING_PAYMENT", "CONFIRMED"].includes(o.status) && (
-        <button onClick={() => write("/orders/" + id + "/cancel")}>
+        <button
+          disabled={paying}
+          onClick={() => write("/orders/" + id + "/cancel")}
+        >
           Cancel order
         </button>
       )}
@@ -536,6 +683,7 @@ function Order({ o }: { o: OrderData }) {
           </p>
         ))}
       </details>
+      <PaymentActivity id={id} />
       {o.payments[0].status === "paid" && (
         <button
           onClick={async () => {
@@ -590,6 +738,7 @@ function Saved() {
   );
 }
 export default function App() {
+  const location = useLocation();
   const me = useMe(),
     bag = useBag(),
     nav = useNavigate(),
@@ -605,8 +754,15 @@ export default function App() {
             <Sun size={32} strokeWidth={3} />
             morrow
           </Link>
+          <div className="navlinks">
+            <NavLink to="/">Home</NavLink>
+            <NavLink to="/about">About Us</NavLink>
+            <NavLink to="/contact">Contact Us</NavLink>
+          </div>
           <form
+            key={location.search}
             className="search"
+            autoComplete="off"
             onSubmit={(e) => {
               e.preventDefault();
               nav(
@@ -620,15 +776,23 @@ export default function App() {
             <Search size={20} />
             <input
               aria-label="Search everyday goods"
+              autoComplete="off"
+              type="search"
               maxLength={100}
               placeholder="Search everyday goods"
               name="q"
+              defaultValue={new URLSearchParams(location.search).get("q") || ""}
             />
           </form>
           <Link aria-label="Account" to="/account">
             <UserRound />
             <span>{me?.name || "Sign in"}</span>
           </Link>
+          {!me && (
+            <NavLink to="/signup" className="signup">
+              Sign up
+            </NavLink>
+          )}
           <Link aria-label="Wishlist" to={me ? "/saved" : "/account"}>
             <Heart />
           </Link>
@@ -641,6 +805,24 @@ export default function App() {
       <main id="content" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Shop />} />
+          <Route
+            path="/forgot-password"
+            element={
+              <Suspense fallback={<p>Loading…</p>}>
+                <ForgotPassword />
+              </Suspense>
+            }
+          />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route
+            path="/signup"
+            element={
+              <Suspense fallback={<p>Loading…</p>}>
+                <Account />
+              </Suspense>
+            }
+          />
           <Route
             path="/account"
             element={
@@ -655,6 +837,7 @@ export default function App() {
           <Route path="/orders" element={<Orders />} />
         </Routes>
       </main>
+      <Footer signedIn={!!me} />
       {message && <aside role="status">{message}</aside>}
     </>
   );

@@ -8,6 +8,11 @@ test("buy from guest bag", async ({ page }) => {
   await page.getByRole("button", { name: "Add Arc Studio Headphones" }).click();
   await expect(page.getByText("Added to bag")).toBeVisible();
   await page.getByLabel("Bag", { exact: true }).click();
+  await page.getByLabel("Coupon code").fill("hello10");
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  await expect(page.getByText("HELLO10 applied")).toBeVisible();
+  await page.getByRole("button", { name: "Remove coupon" }).click();
+  await expect(page.getByText("HELLO10 applied")).toHaveCount(0);
   await page.getByText("Sign in to checkout").click();
   await page
     .getByPlaceholder("Email", { exact: true })
@@ -24,8 +29,23 @@ test("buy from guest bag", async ({ page }) => {
     .getByPlaceholder("Full delivery address and PIN")
     .fill("12 Maple Street, Bengaluru 560001");
   await page.getByText("Place order", { exact: false }).first().click();
+  await page.route(
+    "**/payments/*/start",
+    (route) =>
+      route.fulfill({
+        json: { key: "rzp_test_fixture" },
+      }),
+    { times: 1 },
+  );
+  await page.route("https://checkout.razorpay.com/**", (route) =>
+    route.abort(),
+  );
+  await page.getByText("Pay in test mode").first().click();
+  await expect(page.getByText(/Checkout unavailable/)).toBeVisible();
   await page.getByText("Pay in test mode").first().click();
   await expect(page.getByText("Payment confirmed")).toBeVisible();
+  await page.getByText("Payment activity", { exact: true }).first().click();
+  await expect(page.getByText("Payment status: paid")).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByText("Download invoice").first().click();
   expect((await download).suggestedFilename()).toMatch(/^invoice-/);

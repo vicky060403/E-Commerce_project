@@ -36,7 +36,7 @@ async def test_signed_webhook(market, monkeypatch):
                 }
             },
         }
-        body = json.dumps(event).encode()
+        body = b'{"event":"payment.failed"}'
 
         def post(signature):
             return c.post(
@@ -46,10 +46,22 @@ async def test_signed_webhook(market, monkeypatch):
             )
 
         assert (await post("bad")).status_code == 400
+        assert (
+            await post(hmac.digest(b"local_test", body, "sha256").hex())
+        ).status_code == 400
+        failed = json.loads(json.dumps(event))
+        failed["event"] = "payment.failed"
+        failed["payload"]["payment"]["entity"].update(status="failed", id="pay_failed")
+        for n in range(2):
+            body = json.dumps(dict(failed, created_at=n)).encode()
+            result = await post(hmac.digest(b"local_test", body, "sha256").hex())
+            assert result.json() == ({"duplicate": True} if n else {"received": True})
+        body = json.dumps(event).encode()
         signature = hmac.digest(b"local_test", body, "sha256").hex()
         assert (await post(signature)).json()["status"] == "paid"
         assert (await post(signature)).json()["duplicate"]
-        assert len((await c.get(f"payments/{id}")).json()["attempts"]) == 1
+        attempts = (await c.get(f"payments/{id}")).json()["attempts"]
+        assert [a["status"] for a in attempts] == ["failed", "paid"]
 
 
 @pytest.mark.asyncio

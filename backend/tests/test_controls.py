@@ -89,6 +89,34 @@ async def test_seller_and_admin(market):
         await login(admin, "admin")
         await login(c, "buyer")
         user = (await c.get("users/me")).json()
+        directory = "admin/users/search"
+        assert not user["manage_accounts"]
+        assert (await c.post(directory, json={})).status_code == 403
+        actor = (await admin.get("users/me")).json()
+        assert actor["manage_accounts"]
+        assert (
+            await admin.patch(f"admin/users/{actor['id']}?approve=false")
+        ).status_code == 403
+        assert (await admin.patch("admin/users/9999999")).status_code == 404
+        first = (await admin.post(directory, json={"limit": 2})).json()
+        second = (
+            await admin.post(directory, json={"limit": 2, "before": first["next"]})
+        ).json()
+        assert len({x["id"] for x in first["items"] + second["items"]}) == 4
+        assert second["next"] is None
+        found = (await admin.post(directory, json={"query": "BUYER@"})).json()["items"]
+        assert len(found) == 1 and found[0]["roles"] == ["customer"]
+        assert set(found[0]) == {
+            "id",
+            "name",
+            "email",
+            "verified",
+            "active",
+            "created",
+            "roles",
+        }
+        assert not (await admin.post(directory, json={"query": "%"})).json()["items"]
+        assert (await admin.post(directory, json={"limit": 1000})).status_code == 422
         store = (await c.post("sellers", json={"name": "Small Shop"})).json()["id"]
         assert (await c.get("inventory")).status_code == 403
         assert (await admin.get("admin")).json()["sellers"][0]["id"] == store

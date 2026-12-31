@@ -160,8 +160,8 @@ async def forgot(email: Annotated[EmailStr, Body(embed=True)], s: DB):
     u = await d.one(s, select(d.users).filter_by(email=email.lower()))
     if u and (not d.local or d.cfg.environment == "test"):
         return await deliver(s, u, "reset")
-    if u:
-        print("Local reset token", stamp(u, "reset"))
+    if d.local:
+        return {"accepted": True, "local": True}
     return {"accepted": True}
 
 
@@ -293,6 +293,7 @@ async def profile(s: DB, uid: UID):
         name=u.name,
         email=u.email,
         admin=await allowed(s, uid, "moderate"),
+        manage_accounts=await allowed(s, uid, "accounts"),
         seller=await d.one(s, select(d.sellers).filter_by(user=uid)),
     )
 

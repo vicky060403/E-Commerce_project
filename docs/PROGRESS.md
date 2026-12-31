@@ -1,4 +1,14 @@
-# Progress · 30 December 2026
+# Progress · 1 January 2027
+
+## Current verification
+
+Six local Locust users exercised search, categories, product details and guest cart changes through Nginx for 120 seconds. All 288 requests succeeded. Median latency was 22 ms and the 95th percentile was 36 ms. This workload excludes payment providers and production traffic volumes.
+
+The local backend suite passed 34 tests with 93.18% statement coverage. Ruff, mypy, frontend lint, Vitest and the production frontend build passed. Eight Edge scenarios passed on both the host and Docker. Checks include the account directory permission boundary, hidden credential fields, pagination, session revocation, coupon removal, password recovery navigation, simulated checkout recovery and the 20-product catalogue.
+
+The restore drill reproduced 39 tables, 14 orders, 14 payments, 11 refunds and 11 invoices in a disposable database with zero inventory reservation discrepancies. Local HTTPS and certificate rotation passed using temporary certificates. These checks cover a small development dataset. The offline staging check still reports missing or invalid application secrets, Razorpay test settings, SMTP, OCI storage, TLS hostname and trace collector.
+
+The [previous GitHub Actions run](https://github.com/vicky060403/E-Commerce_project/actions/runs/52939982447) passed on b32066f. It predates these changes. Historical results below refer to earlier snapshots.
 
 ## Running locally
 
@@ -35,7 +45,7 @@ Morrow runs on Windows with Vite at 127.0.0.1 port 5173, Uvicorn on 8000 and Doc
 
 1. Validate real Razorpay test callbacks, timeout recovery, refund settlement and delayed capture handling with authorized sandbox keys. Verify SMTP with a test mailbox. Confirm the OCI endpoint in an approved private staging environment. Credentials are excluded from Git. No public resources, real payments or customer mail were used.
 2. Complete independent security and accounting review. The seller settlement workflow is a local simulation only. Post-payout returns still need a clawback policy. Dead events require manual review. Provider requests can fail during reconciliation and monitoring needs external escalation routing.
-3. Run sustained mixed workloads, restore a current backup at realistic volume and test failover and recovery objectives. Run CI on an authorized GitHub repository. No remote is configured. Test TLS issuance and renewal only after approval of domain and hosting. Confirm regional costs before OCI provisioning.
+3. Run sustained mixed workloads, restore a current backup at realistic volume and test failover and recovery objectives. Run CI on the release revision. Test public TLS issuance and renewal after approval of domain and hosting. Confirm regional costs before OCI provisioning.
 4. Continue moving smaller SQL-bearing handlers into feature repositories, improve UI error handling and accessibility and increase coverage for provider faults and worker restart scenarios. The original supplied brief ends mid-sentence after 'Ensure the mock'. The mock remains restricted to development and test.
 
 ## Final browser and worker checks

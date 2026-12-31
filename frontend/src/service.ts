@@ -115,6 +115,7 @@ type Me = {
   name: string;
   email: string;
   admin: boolean;
+  manage_accounts: boolean;
   seller?: { status: string };
 };
 export function useMe() {

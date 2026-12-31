@@ -1,5 +1,11 @@
 # Morrow
 
+Sign in with the local administrator account and open Account > Registered users. Search by name or email, review roles and verification status, or change account status. Recent admin actions shows the audit trail. Discount coupons lets moderators create offers.
+
+For password recovery on the Windows development site at port 5173, use Forgot password. In an interactive terminal in backend, run .\.venv\Scripts\python.exe -m app.local_reset and enter the development email. The helper and API must share the same private SECRET. A Docker API with a separate signing key cannot accept this token. Never share the token or redirect it into a log. Production sends recovery mail through the worker.
+
+See [Razorpay test checkout](docs/RAZORPAY.md) to configure and verify the sandbox.
+
 A multi-vendor marketplace for everyday goods. The development build uses PostgreSQL, original SVG artwork and simulated INR payments. See [verification and remaining work](docs/PROGRESS.md) before considering deployment.
 
 ## Try the running workspace

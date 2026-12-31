@@ -5,6 +5,7 @@ from fastapi import APIRouter, Body, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select, text, update
 
+from app import accounts
 from app import db as d
 from app.auth import DB, UID, allowed, check
 
@@ -302,11 +303,8 @@ async def pending(s: DB, uid: UID):
 async def moderate(resource: str, id: int, s: DB, uid: UID, approve: bool = True):
     check(await allowed(s, uid, "moderate"))
     if resource == "users":
-        check(await allowed(s, uid, "accounts") and uid != id)
-        await s.execute(update(d.users).filter_by(id=id).values(active=approve))
-        from app.auth import revoke
-
-        await revoke(s, id)
+        if not await accounts.set_active(s, uid, id, approve):
+            return {"changed": False}
     else:
         t = {"products": d.products, "sellers": d.sellers}.get(resource)
         if t is None:
