@@ -71,3 +71,5 @@ The Docker build and Nginx configuration check passed. All six Edge scenarios pa
 - Initialized the authorized repository with a README-only main branch. The review branch contains the application and CI workflow. Remote acceptance must be checked against the exact pushed revision.
 
 The local HTTPS drill passed with two independent temporary certificate chains on port 18443. Nginx accepted the renewed certificate after reload. The ephemeral proxy was removed. This exercise did not issue a public certificate.
+
+GitHub review branch [review/morrow-release](https://github.com/vicky060403/E-Commerce_project/tree/review/morrow-release) was published separately from the README-only main branch. The first [workflow run](https://github.com/vicky060403/E-Commerce_project/actions/runs/52937336817) completed the application checks, Docker builds and artifact upload, then spent several minutes in setup-uv cleanup. Subsequent runs disable optional uv caching and use a 20-minute job timeout. Local verification also passed all six browser checks through Docker. Review the [latest Actions status](https://github.com/vicky060403/E-Commerce_project/actions) before merging.
