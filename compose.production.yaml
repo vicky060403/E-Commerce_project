@@ -1,0 +1,50 @@
+services:
+  db:
+    ports: !reset []
+    restart: unless-stopped
+  redis:
+    ports: !reset []
+    restart: unless-stopped
+  rabbit:
+    ports: !reset []
+    restart: unless-stopped
+  web:
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+  api:
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment: &production
+      ENVIRONMENT: production
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-}
+      SECRET: ${SECRET:?supply a secret}
+      STORAGE_ENDPOINT: ${OCI_ENDPOINT:?set the OCI S3 compatibility endpoint}
+      REGION: ${REGION:?set the OCI region}
+      BUCKET: ${BUCKET:?set an existing private bucket}
+      STORAGE_KEY: ${STORAGE_KEY:?provide customer key}
+      STORAGE_SECRET: ${STORAGE_SECRET:?provide customer secret}
+      DATABASE_URL: postgresql+asyncpg://market:${DB_PASSWORD:?required}@db/market
+      BROKER_URL: amqp://market:${BROKER_PASSWORD:?required}@rabbit//
+      SMTP_HOST: ${SMTP_HOST:?required}
+      SMTP_USER: ${SMTP_USER:?required}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?required}
+      MAIL_FROM: ${MAIL_FROM:?required}
+  migrate:
+    environment: *production
+  worker:
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment: *production
+  beat:
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment: *production
+  minio:
+    profiles: [local-only]
+  grafana:
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?provide a private Grafana password}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"

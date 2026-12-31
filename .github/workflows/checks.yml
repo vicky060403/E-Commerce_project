@@ -1,0 +1,50 @@
+name: Marketplace
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: market
+          POSTGRES_PASSWORD: localmarket
+        ports: ['55432:5432']
+        options: --health-cmd "pg_isready -U market" --health-interval 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: 0.12.3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - working-directory: backend
+        run: |
+          uv sync --locked
+          uv run ruff format --check .
+          uv run ruff check .
+          uv run mypy app
+          uv run pytest --cov=app --cov-fail-under=85 --cov-report=term-missing
+          uv run alembic upgrade head
+          uv run alembic check
+          uv run python -m app.seed
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npm run build
+          npx playwright install --with-deps chromium
+          (cd ../backend && uv run uvicorn app.main:app) > /tmp/api.log 2>&1 &
+          npm run dev -- --host 127.0.0.1 > /tmp/vite.log 2>&1 &
+          curl --fail --retry 10 --retry-connrefused http://127.0.0.1:8000/health
+          curl --fail --retry 10 --retry-connrefused http://127.0.0.1:5173
+          npm run e2e -- --workers=1
+      - run: docker compose build api web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: storefront
+          path: frontend/dist

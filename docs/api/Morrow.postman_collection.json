@@ -1,0 +1,1329 @@
+{
+  "info": {
+    "name": "Morrow",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://127.0.0.1:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Register",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{email}}\", \"password\": \"{{password}}\", \"name\": \"{{name}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Verify",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/auth/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"token\": \"{{token}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Forgot",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/auth/forgot",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{email}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Reset",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/auth/reset",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"token\": \"{{token}}\", \"password\": \"{{password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Change",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/auth/change",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"token\": \"{{token}}\", \"password\": \"{{password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{email}}\", \"password\": \"{{password}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Refresh",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/auth/refresh"
+      }
+    },
+    {
+      "name": "Logout",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/auth/logout"
+      }
+    },
+    {
+      "name": "Sessions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/auth/sessions"
+      }
+    },
+    {
+      "name": "End Session",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/auth/sessions/{{id}}"
+      }
+    },
+    {
+      "name": "Profile",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/users/me"
+      }
+    },
+    {
+      "name": "Edit",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/users/me",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"{{name}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Addresses",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/addresses"
+      }
+    },
+    {
+      "name": "Address",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/addresses",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"address\": \"{{address}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Remove Address",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/addresses/{{id}}"
+      }
+    },
+    {
+      "name": "Queue",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/admin/settlements"
+      }
+    },
+    {
+      "name": "Settle",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/admin/settlements/{{id}}"
+      }
+    },
+    {
+      "name": "Audit",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/admin/audit"
+      }
+    },
+    {
+      "name": "Deliveries",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/admin/deliveries"
+      }
+    },
+    {
+      "name": "Retry",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/admin/deliveries/{{id}}/retry"
+      }
+    },
+    {
+      "name": "Recover",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/admin/settlements/{{id}}/recover",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\": \"{{amount}}\", \"reason\": \"{{reason}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Products",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/products"
+      }
+    },
+    {
+      "name": "Create",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/products",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"price\": \"{{price}}\", \"mrp\": \"{{mrp}}\", \"stock\": \"{{stock}}\", \"sku\": \"{{sku}}\", \"label\": \"{{label}}\", \"title\": \"{{title}}\", \"description\": \"{{description}}\", \"category\": \"{{category}}\", \"brand\": \"{{brand}}\", \"specs\": \"{{specs}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Detail",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/products/{{id}}"
+      }
+    },
+    {
+      "name": "Edit",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/products/{{id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"{{title}}\", \"description\": \"{{description}}\", \"category\": \"{{category}}\", \"brand\": \"{{brand}}\", \"specs\": \"{{specs}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/products/{{id}}"
+      }
+    },
+    {
+      "name": "Categories",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/categories"
+      }
+    },
+    {
+      "name": "Brands",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/brands"
+      }
+    },
+    {
+      "name": "Apply",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/sellers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"{{name}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "List Existing",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/listings/{{variant}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"price\": \"{{price}}\", \"mrp\": \"{{mrp}}\", \"stock\": \"{{stock}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Variant",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/products/{{id}}/variants",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"price\": \"{{price}}\", \"mrp\": \"{{mrp}}\", \"stock\": \"{{stock}}\", \"sku\": \"{{sku}}\", \"label\": \"{{label}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Inventory",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/inventory"
+      }
+    },
+    {
+      "name": "Adjust",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/inventory/{{id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"price\": \"{{price}}\", \"mrp\": \"{{mrp}}\", \"stock\": \"{{stock}}\", \"version\": \"{{version}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Pending",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/admin"
+      }
+    },
+    {
+      "name": "Moderate",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/admin/{{resource}}/{{id}}"
+      }
+    },
+    {
+      "name": "Review",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/reviews/{{id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"rating\": \"{{rating}}\", \"body\": \"{{body}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Merge",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/cart/merge"
+      }
+    },
+    {
+      "name": "Change",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/cart/{{id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"qty\": \"{{qty}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Clear",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/cart"
+      }
+    },
+    {
+      "name": "Cart",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/cart"
+      }
+    },
+    {
+      "name": "Wishlist",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/wishlist"
+      }
+    },
+    {
+      "name": "Toggle",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/wishlist/{{id}}"
+      }
+    },
+    {
+      "name": "Coupons",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/coupons"
+      }
+    },
+    {
+      "name": "New Coupon",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/coupons",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"code\": \"{{code}}\", \"percent\": \"{{percent}}\", \"days\": \"{{days}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Order",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"address\": \"{{address}}\", \"code\": \"{{code}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Orders",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/orders"
+      }
+    },
+    {
+      "name": "Detail",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/orders/{{id}}"
+      }
+    },
+    {
+      "name": "Cancel",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/orders/{{id}}/cancel"
+      }
+    },
+    {
+      "name": "Shipments",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/shipments"
+      }
+    },
+    {
+      "name": "Ship",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/shipments/{{id}}"
+      }
+    },
+    {
+      "name": "Settlements",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/sellers/settlements"
+      }
+    },
+    {
+      "name": "Movements",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/inventory/{{id}}/history"
+      }
+    },
+    {
+      "name": "Notifications",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/notifications"
+      }
+    },
+    {
+      "name": "Analytics",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/analytics"
+      }
+    },
+    {
+      "name": "Start",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/payments/{{id}}/start"
+      }
+    },
+    {
+      "name": "Verify",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/payments/{{id}}/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"reference\": \"{{reference}}\", \"signature\": \"{{signature}}\", \"fail\": \"{{fail}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Activity",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/payments/{{id}}"
+      }
+    },
+    {
+      "name": "Webhook",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/payments/webhook"
+      }
+    },
+    {
+      "name": "Request Refund",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/refunds/{{id}}"
+      }
+    },
+    {
+      "name": "Approve",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/refunds/{{id}}"
+      }
+    },
+    {
+      "name": "Refund Queue",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/refunds"
+      }
+    },
+    {
+      "name": "Invoice",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/orders/{{id}}/invoice"
+      }
+    },
+    {
+      "name": "Photo",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/products/{{id}}/images",
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Download",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/media/{{key}}"
+      }
+    },
+    {
+      "name": "Metrics",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/metrics"
+      }
+    },
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/health"
+      }
+    }
+  ]
+}

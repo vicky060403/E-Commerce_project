@@ -1,0 +1,21 @@
+groups:
+- name: morrow
+  rules:
+  - alert: MarketplaceServerErrors
+    expr: sum(increase(http_requests_total{status=~"5.."}[5m])) > 5
+    for: 1m
+  - alert: MarketplaceSlowResponses
+    expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 1
+    for: 3m
+  - alert: MarketplaceUnavailable
+    expr: up{job="marketplace"} == 0
+    for: 1m
+  - alert: DeliveryFailed
+    expr: morrow_dead_events > 0
+    for: 1m
+  - alert: ReservationsOverdue
+    expr: morrow_overdue_orders > 0
+    for: 2m
+  - alert: OutboxBacklog
+    expr: morrow_pending_events > 100
+    for: 5m

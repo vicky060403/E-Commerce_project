@@ -1,0 +1,107 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: market
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-localmarket}
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U market"]
+      interval: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      retries: 10
+    ports: ["127.0.0.1:16379:6379"]
+  rabbit:
+    image: rabbitmq:4-alpine
+    healthcheck:
+      test: ["CMD","rabbitmq-diagnostics","-q","ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+    ports: ["127.0.0.1:55672:5672"]
+    environment:
+      RABBITMQ_DEFAULT_USER: market
+      RABBITMQ_DEFAULT_PASS: ${BROKER_PASSWORD:-localqueue}
+  minio:
+    build: infrastructure/minio
+    profiles: [storage]
+    command: server /data
+    ports: ["127.0.0.1:59000:9000"]
+    environment:
+      MINIO_ROOT_USER: ${STORAGE_KEY:-morrowlocal}
+      MINIO_ROOT_PASSWORD: ${STORAGE_SECRET:-localstorage}
+    volumes: [media:/data]
+  migrate:
+    build: backend
+    environment: &settings
+      DATABASE_URL: postgresql+asyncpg://market:${DB_PASSWORD:-localmarket}@db/market
+      BROKER_URL: amqp://market:${BROKER_PASSWORD:-localqueue}@rabbit//
+      REDIS_URL: redis://redis:6379
+      STORAGE_ENDPOINT: http://minio:9000
+      STORAGE_KEY: ${STORAGE_KEY:-morrowlocal}
+      STORAGE_SECRET: ${STORAGE_SECRET:-localstorage}
+      TAX_RATE: ${TAX_RATE:-0}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      RAZOR_KEY: ${RAZOR_KEY:-}
+      RAZOR_SECRET: ${RAZOR_SECRET:-}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+    command: sh -c "alembic upgrade head && python -m app.seed"
+    depends_on:
+      db: {condition: service_healthy}
+  api: &python
+    build: backend
+    environment: *settings
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 5s
+      timeout: 6s
+      retries: 15
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      rabbit: {condition: service_healthy}
+  worker:
+    <<: *python
+    healthcheck: {disable: true}
+    command: celery -A app.workers worker -l INFO --concurrency=2
+  beat:
+    <<: *python
+    healthcheck: {disable: true}
+    command: celery -A app.workers beat -l INFO -s /tmp/beat
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports: ["127.0.0.1:8080:80"]
+    depends_on:
+      api: {condition: service_healthy}
+  prometheus:
+    image: prom/prometheus
+    profiles: [monitoring]
+    restart: unless-stopped
+    volumes: ["./infrastructure/monitoring:/etc/prometheus:ro","metrics:/prometheus"]
+    ports: ["127.0.0.1:9090:9090"]
+  grafana:
+    image: grafana/grafana
+    profiles: [monitoring]
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-localgrafana}
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - dashboards:/var/lib/grafana
+      - ./infrastructure/monitoring/grafana.yml:/etc/grafana/provisioning/datasources/default.yml:ro
+      - ./infrastructure/monitoring/provider.yml:/etc/grafana/provisioning/dashboards/default.yml:ro
+      - ./infrastructure/monitoring/dashboards:/var/lib/grafana/dashboards:ro
+volumes:
+  pg:
+  media:
+  metrics:
+  dashboards:
