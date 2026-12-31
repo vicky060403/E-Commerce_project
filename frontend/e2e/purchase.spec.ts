@@ -15,7 +15,11 @@ test("buy from guest bag", async ({ page }) => {
   await page
     .getByPlaceholder("Password", { exact: true })
     .fill("MorrowDemo42!");
+  const merged = page.waitForResponse((response) =>
+    response.url().endsWith("/api/v1/cart/merge"),
+  );
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  expect((await merged).status()).toBe(200);
   await page
     .getByPlaceholder("Full delivery address and PIN")
     .fill("12 Maple Street, Bengaluru 560001");

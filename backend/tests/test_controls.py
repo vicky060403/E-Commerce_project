@@ -15,6 +15,34 @@ from app import main, media, telemetry
 market = fixture
 
 
+async def test_login_commit_precedes_response(market):
+    import httpx
+
+    observed = []
+
+    async def probe(scope, receive, send):
+        async def check_headers(message):
+            if message["type"] == "http.response.start":
+                async with d.Session() as independent:
+                    observed.append(
+                        await independent.scalar(
+                            select(d.tokens.c.id).filter_by(status="active")
+                        )
+                    )
+            await send(message)
+
+        await main.app(scope, receive, check_headers)
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=probe),
+        base_url="http://test/api/v1/",
+        headers={"x-morrow": "1"},
+    ) as browser:
+        await login(browser, "buyer")
+        assert len(observed) == 1 and observed[0] is not None
+        assert (await browser.post("cart/merge")).is_success
+
+
 async def test_session_race(market):
     async with client() as c, client() as second:
         await login(c, "buyer")

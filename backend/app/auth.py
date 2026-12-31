@@ -15,7 +15,9 @@ from starlette.concurrency import run_in_threadpool
 from app import db as d
 
 api = APIRouter()
-DB = Annotated[AsyncSession, Depends(d.session)]
+# The browser can use a new token as soon as it sees response headers.
+# Finish the transaction before sending any part of the response.
+DB = Annotated[AsyncSession, Depends(d.session, scope="function")]
 pw = PasswordHash.recommended()
 
 
