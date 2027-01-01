@@ -10,6 +10,36 @@ from app.workers import dispatch, expire_batch
 market = market_fixture
 
 
+@pytest.mark.asyncio
+async def test_address_book(market):
+    async with client() as buyer, client() as other:
+        await login(buyer, "buyer")
+        await login(other, "fern")
+        data = dict(
+            kind="Home",
+            recipient="Test Buyer",
+            phone="9000000000",
+            street="12 Test Road",
+            city="Pune",
+            state="Maharashtra",
+            pin="411001",
+        )
+        assert (
+            await buyer.post("addresses", json={**data, "pin": "123"})
+        ).status_code == 422
+        aid = (await buyer.post("addresses", json=data)).json()["id"]
+        path = f"addresses/{aid}"
+        assert (await other.put(path, json=data)).status_code == 404
+        assert (await other.delete(path)).status_code == 404
+        data.update(kind="Work", street="15 New Road")
+        assert (await buyer.put(path, json=data)).is_success
+        saved = (await buyer.get("addresses")).json()[0]
+        assert saved["details"] == data
+        assert "15 New Road, Pune, Maharashtra - 411001" in saved["address"]
+        assert (await buyer.delete(path)).is_success
+        assert (await buyer.get("addresses")).json() == []
+
+
 async def checkout(c):
     await login(c, "buyer")
     addr = (await c.post("addresses", json={"address": "Test Street, Town"})).json()[
@@ -22,6 +52,30 @@ async def checkout(c):
     )
     assert res.is_success, res.text
     return res.json()["id"]
+
+
+@pytest.mark.asyncio
+async def test_account_details_and_order_search(market):
+    async with client() as buyer, client() as other:
+        oid = await checkout(buyer)
+        await login(other, "fern")
+        data = {"name": "Test Buyer", "mobile": "+919999999999", "gender": "Female"}
+        assert (await buyer.patch("users/me", json=data)).is_success
+        profile = (await buyer.get("users/me")).json()
+        assert all(profile[k] == v for k, v in data.items())
+        assert (await buyer.patch("users/me", json={"mobile": "xx"})).status_code == 422
+        assert (await buyer.patch("users/me", json={"mobile": None})).json()[
+            "mobile"
+        ] is None
+        result = (
+            await buyer.get(
+                "orders?expand=true&q=headphones&period=recent&status=PENDING_PAYMENT"
+            )
+        ).json()
+        assert result[0]["order_items"][0]["image"] == "/art/0.svg"
+        assert not (await other.get(f"orders?q={oid}")).json()
+        for query in ("period=older", "status=DELIVERED", "q=missing"):
+            assert not (await buyer.get("orders?" + query)).json()
 
 
 @pytest.mark.asyncio
@@ -73,6 +127,11 @@ async def test_fulfilment(market):
         assert (
             await buyer.post("reviews/1", json={"rating": 5, "body": "Great"})
         ).is_success
+        detail = (await buyer.get("products/1")).json()
+        assert detail["reviews"] == [{"body": "Great", "rating": 5}]
+        assert all(
+            float(x["rating"]) == 5 and x["review_count"] == 1 for x in detail["offers"]
+        )
         await login(admin, "admin")
         initial = (await admin.get("admin/settlements")).json()[1]
         paid = initial["id"]
@@ -180,3 +239,24 @@ async def test_delivery_retry(market):
             "status"
         ] == "expired"
         assert not (await admin.get("admin/deliveries")).json()
+
+
+@pytest.mark.asyncio
+async def test_buy_one(market):
+    async with client() as buyer:
+        await login(buyer, "buyer")
+        addr = (
+            await buyer.post("addresses", json={"address": "Test Street, Town"})
+        ).json()["id"]
+        for listing in (1, 3):
+            assert (await buyer.put(f"cart/{listing}", json={"qty": 1})).is_success
+        quote = (await buyer.get("cart?listing=3")).json()
+        assert [x["id"] for x in quote["lines"]] == [3]
+        headers = {"Idempotency-Key": "buy-one-test"}
+        data = {"address": addr, "listing": 3}
+        first = await buyer.post("orders", json=data, headers=headers)
+        assert first.is_success, first.text
+        assert (await buyer.post("orders", json=data, headers=headers)).json()[
+            "id"
+        ] == first.json()["id"]
+        assert [x["id"] for x in (await buyer.get("cart")).json()["lines"]] == [1]

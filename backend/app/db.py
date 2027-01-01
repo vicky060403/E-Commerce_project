@@ -128,6 +128,8 @@ users = table(
     "users",
     field("email", unique=True),
     field("password"),
+    Column("mobile", Text),
+    Column("gender", Text),
     field("name"),
     field("active", Boolean, server_default="true"),
     field("verified", Boolean, server_default="false"),
@@ -158,7 +160,7 @@ tokens = table(
     field("expires", DateTime(timezone=True)),
     state("active"),
 )
-addresses = table("addresses", fk("user"), field("address"))
+addresses = table("addresses", fk("user"), field("address"), Column("details", JSON))
 sellers = named("sellers", fk("user"), unique("user"), state("pending"))
 categories = named("categories", fk("parent", "categories", True))
 brands = named("brands")

@@ -5,6 +5,10 @@ import { Provider } from "react-redux";
 import { query, store, refresh } from "./service";
 import App from "./App";
 import "./index.css";
+import "./market.css";
+import "./profile.css";
+import "./theme.css";
+import "./shop.css";
 refresh()
   .catch(() => {})
   .finally(() =>

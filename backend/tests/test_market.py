@@ -70,8 +70,8 @@ async def test_shop_expansion(market):
     async with d.Session.begin() as s:
         await seed(s)
     async with client() as c, client() as admin:
-        products = (await c.get("products")).json()
-        assert len({item["product"] for item in products}) == 20
+        products = (await c.get("products?limit=40")).json()
+        assert len({item["product"] for item in products}) == 32
         message = {"message": "Help with my order"}
         assert (await c.post("contact", json=message)).status_code == 401
         await login(c, "buyer")

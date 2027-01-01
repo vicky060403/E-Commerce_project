@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Body, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select, text, update
+from sqlalchemy import func, literal, select, text, update
 
 from app import accounts
 from app import db as d
@@ -52,6 +52,12 @@ def offers():
         i.version,
         photo.label("image"),
         rating.label("rating"),
+        select(func.count())
+        .select_from(d.reviews)
+        .where(d.reviews.c.product == p.id)
+        .scalar_subquery()
+        .label("review_count"),
+        literal(d.local).label("demo_catalog"),
     ).where(
         listing_col.variant == v.id,
         v.product == p.id,
@@ -339,6 +345,8 @@ async def review(
     rating: Annotated[int, Body(ge=1, le=5)],
     body: Annotated[str, Body(max_length=2000)],
 ):
+    body = body.strip()
+    check(body, "Review text is required", 422)
     check(
         await s.scalar(
             select(v.id).where(

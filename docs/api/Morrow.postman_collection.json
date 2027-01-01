@@ -268,7 +268,7 @@
         "url": "{{base}}/api/v1/users/me",
         "body": {
           "mode": "raw",
-          "raw": "{\"name\": \"{{name}}\"}",
+          "raw": "{\"name\": \"{{name}}\", \"mobile\": \"{{mobile}}\", \"gender\": \"{{gender}}\"}",
           "options": {
             "raw": {
               "language": "json"
@@ -311,7 +311,33 @@
         "url": "{{base}}/api/v1/addresses",
         "body": {
           "mode": "raw",
-          "raw": "{\"address\": \"{{address}}\"}",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Edit Address",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/addresses/{{id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
           "options": {
             "raw": {
               "language": "json"
@@ -993,7 +1019,7 @@
         "url": "{{base}}/api/v1/orders",
         "body": {
           "mode": "raw",
-          "raw": "{\"address\": \"{{address}}\", \"code\": \"{{code}}\"}",
+          "raw": "{\"listing\": \"{{listing}}\", \"address\": \"{{address}}\", \"code\": \"{{code}}\"}",
           "options": {
             "raw": {
               "language": "json"

@@ -1,7 +1,10 @@
 import { lazy, Suspense, useState } from "react";
+import { ProfileFrame, Personal, Coupons, Wishlist } from "./Profile";
+import { Contact } from "./Storefront";
 import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { write, api, query, access, useData, useMe, notify } from "./service";
+import AddressBook from "./AddressBook";
+import { api, query, access, useData, useMe, notify } from "./service";
 const Operations = lazy(() => import("./Operations"));
 const Directory = lazy(() => import("./Directory"));
 import { useForm } from "react-hook-form";
@@ -13,6 +16,9 @@ const schema = z.object({
   name: z.string().optional(),
 });
 export default function Account() {
+  const route = useLocation();
+  const tab =
+    route.hash === "#addresses" ? "/account/addresses" : route.pathname;
   const [needsVerification, setNeedsVerification] = useState(false);
   const me = useMe(),
     nav = useNavigate(),
@@ -24,128 +30,97 @@ export default function Account() {
   } = useForm({ resolver: zodResolver(schema) });
   const notes = useData<{ message: string; id: number }[]>(
     "/notifications",
-    !!me,
+    !!me && tab === "/account/notifications",
   );
   const sessions = useData<{ id: number; created: string }[]>(
     "/auth/sessions",
     !!me,
   );
-  const addresses = useData<{ id: number; address: string }[]>(
-    "/addresses",
-    !!me,
-  );
-  if (me)
-    return (
-      <section className="panel">
-        <h2>{me.name}</h2>
-        <p>{me.email}</p>
-        <Link to="/orders">Your orders →</Link>
-        <details>
-          <summary>Profile and security</summary>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              write(
-                "/users/me",
-                Object.fromEntries(new FormData(e.currentTarget)),
-                "patch",
-              );
-            }}
-          >
-            <input
-              aria-label="Display name"
-              name="name"
-              defaultValue={me.name}
-              required
-            />
-            <button>Save profile</button>
-          </form>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              await api.post(
-                "/auth/change",
-                Object.fromEntries(new FormData(e.currentTarget)),
-              );
-              location.reload();
-            }}
-          >
-            <input
-              name="token"
-              type="password"
-              required
-              placeholder="Current password"
-            />
-            <input
-              name="password"
-              type="password"
-              minLength={10}
-              required
-              placeholder="New password"
-            />
-            <button>Change password and sign out</button>
-          </form>
-          {sessions?.map((s) => (
-            <div key={s.id} className="row">
-              {new Date(s.created).toLocaleString()}
-              <button
-                onClick={async () => {
-                  await api.delete("/auth/sessions/" + s.id);
+  if (me) {
+    let content;
+    if (tab === "/account/addresses")
+      content = <AddressBook key={me.id} user={me} />;
+    else if (tab === "/account/coupons") content = <Coupons />;
+    else if (tab === "/saved") content = <Wishlist />;
+    else if (tab === "/account/help") content = <Contact />;
+    else if (tab === "/account/notifications")
+      content = (
+        <>
+          <h2>Notifications</h2>
+          {notes?.length ? (
+            notes.map((x) => (
+              <p className="notice-line" key={x.id}>
+                {x.message}
+              </p>
+            ))
+          ) : (
+            <p>
+              {notes ? "No notifications yet." : "Loading notifications..."}
+            </p>
+          )}
+        </>
+      );
+    else
+      content = (
+        <>
+          <Personal me={me} />
+          <div className="panel account-controls">
+            <details>
+              <summary>Profile and security</summary>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  await api.post(
+                    "/auth/change",
+                    Object.fromEntries(new FormData(e.currentTarget)),
+                  );
                   location.reload();
                 }}
               >
-                Revoke session
-              </button>
+                <input
+                  name="token"
+                  type="password"
+                  required
+                  placeholder="Current password"
+                />
+                <input
+                  name="password"
+                  type="password"
+                  minLength={10}
+                  required
+                  placeholder="New password"
+                />
+                <button>Change password and sign out</button>
+              </form>
+              {sessions?.map((s) => (
+                <div key={s.id} className="row">
+                  {new Date(s.created).toLocaleString()}
+                  <button
+                    onClick={async () => {
+                      await api.delete("/auth/sessions/" + s.id);
+                      location.reload();
+                    }}
+                  >
+                    Revoke session
+                  </button>
+                </div>
+              ))}
+            </details>
+            <div id="store-tools">
+              <Suspense>
+                {me.manage_accounts && <Directory actor={me.id} />}
+                <Operations admin={me.admin} seller={me.seller?.status} />
+              </Suspense>
             </div>
-          ))}
-        </details>
-        <details>
-          <summary>Delivery addresses</summary>
-          {addresses?.map((a) => (
-            <div className="row" key={a.id}>
-              {a.address}
-              <button onClick={() => write("/addresses/" + a.id, {}, "delete")}>
-                Remove
-              </button>
-            </div>
-          ))}
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const form = e.currentTarget;
-              await write("/addresses", Object.fromEntries(new FormData(form)));
-              form.reset();
-            }}
-          >
-            <input
-              required
-              minLength={8}
-              name="address"
-              placeholder="Street, city and PIN"
-            />
-            <button>Add address</button>
-          </form>
-        </details>
-        <Suspense>
-          {me.manage_accounts && <Directory actor={me.id} />}
-          <Operations admin={me.admin} seller={me.seller?.status} />
-        </Suspense>
-        {notes?.map((x) => (
-          <p key={x.id}>{x.message}</p>
-        ))}
-        <button
-          className="primary"
-          onClick={async () => {
-            await api.post("/auth/logout");
-            access();
-            query.clear();
-            nav("/");
-          }}
-        >
-          Sign out everywhere
-        </button>
-      </section>
+          </div>
+        </>
+      );
+    return (
+      <ProfileFrame me={me} tab={tab}>
+        {content}
+      </ProfileFrame>
     );
+  }
   return (
     <>
       <form
@@ -164,8 +139,12 @@ export default function Account() {
           }
           access((await api.post("/auth/login", data)).data.access);
           await api.post("/cart/merge");
-          query.clear();
-          nav("/bag");
+          await query.resetQueries();
+          nav(
+            route.state?.listing
+              ? "/bag?listing=" + Number(route.state.listing)
+              : "/bag",
+          );
         })}
       >
         <h2>{join ? "Create account" : "Welcome back"}</h2>

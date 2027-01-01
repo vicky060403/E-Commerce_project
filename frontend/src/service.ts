@@ -93,7 +93,10 @@ export type Product = {
   qty: number;
   label: string;
   description: string;
-  rating: number;
+  rating: number | null;
+  sku: string;
+  review_count: number;
+  demo_catalog: boolean;
 };
 import { useQuery } from "@tanstack/react-query";
 export function useResource<T>(path: string, enabled = true) {
@@ -110,7 +113,9 @@ export function useResource<T>(path: string, enabled = true) {
 export function useData<T>(path: string, enabled = true) {
   return useResource<T>(path, enabled).data;
 }
-type Me = {
+export type Me = {
+  mobile: string | null;
+  gender: string | null;
   id: number;
   name: string;
   email: string;

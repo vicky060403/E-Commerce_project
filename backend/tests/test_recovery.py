@@ -29,6 +29,11 @@ def test_payments_cannot_switch_provider(monkeypatch):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("cancelled", [True, False])
 async def test_late_capture(market, monkeypatch, cancelled):
+    stock = select(d.inventory.c.listing, d.inventory.c.available).order_by(
+        d.inventory.c.listing
+    )
+    async with d.Session() as s:
+        before = (await s.execute(stock)).all()
     async with client() as buyer:
         oid = await checkout(buyer)
         async with d.Session.begin() as s:
@@ -81,7 +86,7 @@ async def test_late_capture(market, monkeypatch, cancelled):
         assert (await buyer.get(f"orders/{oid}")).json()["status"] == "REFUND_PENDING"
         async with d.Session() as s:
             assert await s.scalar(select(func.sum(d.inventory.c.reserved))) == 0
-            assert await s.scalar(select(func.sum(d.inventory.c.available))) == 252
+            assert (await s.execute(stock)).all() == before
 
 
 @pytest.mark.asyncio

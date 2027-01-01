@@ -16,6 +16,12 @@ async def expand_catalog(s):
     categories = dict(
         (await s.execute(select(d.categories.c.name, d.categories.c.id))).all()
     )
+    if {"Studio Fern", "North Works"} <= sellers.keys():
+        for category_name in ("Fashion", "Beauty", "Stationery"):
+            if category_name not in categories:
+                categories[category_name] = await d.add(
+                    s, d.categories, name=category_name
+                )
     for i, (title, category, price, shade, description) in enumerate(
         [
             (
@@ -102,6 +108,90 @@ async def expand_catalog(s):
                 "Glacier",
                 "A small digital photo frame with a freestanding tabletop base.",
             ),
+            (
+                "Stride Running Shoes",
+                "Fashion",
+                3490,
+                "Crimson",
+                "Lightweight lace-up trainers with a textured knit upper and cushioned sole.",
+            ),
+            (
+                "Luna Round Watch",
+                "Tech",
+                2490,
+                "Snow",
+                "A minimalist round watch with a white strap and a dark dial.",
+            ),
+            (
+                "Studio Pro Laptop",
+                "Tech",
+                84990,
+                "Space grey",
+                "A slim aluminium notebook with a backlit keyboard and large trackpad.",
+            ),
+            (
+                "Coast Round Sunglasses",
+                "Fashion",
+                1290,
+                "Gold",
+                "Round tinted lenses in a fine metal frame with adjustable nose pads.",
+            ),
+            (
+                "Amber Eau de Parfum",
+                "Beauty",
+                4590,
+                "50 ml",
+                "A warm floral fragrance in a clear rectangular glass bottle.",
+            ),
+            (
+                "Flash Instant Camera",
+                "Tech",
+                6990,
+                "White",
+                "A retro instant camera with built-in flash and a front film slot.",
+            ),
+            (
+                "Bass Over-Ear Headphones",
+                "Audio",
+                2890,
+                "Black",
+                "Padded ear cups and a curved headband for long listening sessions.",
+            ),
+            (
+                "Quilted Chain Handbag",
+                "Carry",
+                3790,
+                "Black",
+                "A structured shoulder bag with chevron stitching and a gold-tone chain.",
+            ),
+            (
+                "Midnight Eau de Parfum",
+                "Beauty",
+                3890,
+                "50 ml",
+                "A rich evening fragrance with a dark glass bottle and gold detailing.",
+            ),
+            (
+                "Slim Desktop Keyboard",
+                "Tech",
+                2290,
+                "White",
+                "A low-profile compact keyboard with a silver base and flat white keys.",
+            ),
+            (
+                "Draft Sketch Notebook",
+                "Stationery",
+                490,
+                "Natural",
+                "Unlined pages for sketches, diagrams and handwritten notes.",
+            ),
+            (
+                "Cafe Latte Cup Set",
+                "Home",
+                990,
+                "Pair",
+                "Two rounded ceramic cups for cappuccinos and latte art.",
+            ),
         ],
         start=8,
     ):
@@ -125,7 +215,8 @@ async def expand_catalog(s):
             status="approved",
             specs={"Finish": shade},
         )
-        await d.add(s, d.images, product=product, url=f"/art/{i}.svg")
+        url = f"/art/{i}.svg" if i < 20 else f"/art/photo-{i - 20}.jpg"
+        await d.add(s, d.images, product=product, url=url)
         variant = await d.add(s, d.variants, product=product, sku=sku, label=shade)
         listing = await d.add(
             s,

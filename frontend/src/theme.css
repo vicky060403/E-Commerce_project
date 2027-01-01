@@ -1,0 +1,181 @@
+.home-link {
+  font-size: 14px;
+}
+@media (max-width: 640px) {
+  .market-head .mast .travel-tab {
+    display: none;
+  }
+  .home-link {
+    margin-right: auto;
+    font-size: 13px;
+  }
+}
+
+html[data-theme="dark"] {
+  --canvas: #10151e;
+  --surface: #1b2330;
+  --raised: #263246;
+  --line: #39475c;
+  --text: #f1f5fc;
+  --muted: #b6c2d5;
+  --link: #90bdff;
+  color-scheme: dark;
+  background: var(--canvas);
+  color: var(--text);
+}
+[data-theme="dark"] #root {
+  background: var(--canvas);
+  color: var(--text);
+}
+[data-theme="dark"]
+  :is(
+    .market-head,
+    .account-categories,
+    .pop,
+    .panel,
+    .market-dialog,
+    .hello-card,
+    .profile-menu,
+    .profile-content,
+    .order-filters,
+    .order-card,
+    .footer-intro,
+    .skip,
+    .studio,
+    .hero,
+    .support .panel
+  ) {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--line);
+}
+[data-theme="dark"] .market-head.account-head {
+  background: #16376d;
+}
+[data-theme="dark"] .market-head .brand-tab {
+  color: #ffdf4e;
+  background: #233751;
+}
+[data-theme="dark"] .brand-tab svg {
+  color: #ffdf4e;
+}
+[data-theme="dark"]
+  :is(
+    .market-head .travel-tab,
+    .coupon-chip,
+    .market-tools .search,
+    .address-book form,
+    .heart,
+    .buy,
+    .market-tabs [aria-pressed="true"] svg,
+    .market-tabs button:hover svg
+  ) {
+  background: var(--raised);
+  color: var(--text);
+  border-color: #546d92;
+}
+[data-theme="dark"] .market-tabs svg > :first-child {
+  fill: #b28e2c;
+}
+[data-theme="dark"]
+  :is(
+    .market-tabs,
+    .market-tools,
+    .line,
+    .profile-menu > *,
+    .account-controls,
+    .coupon-row,
+    .address-book > .row,
+    .notice-line,
+    .wish-row,
+    .order-actions,
+    .order-filters legend,
+    .support details,
+    .footer-intro
+  ) {
+  border-color: var(--line);
+}
+[data-theme="dark"]
+  :is(
+    p,
+    small,
+    del,
+    .crumbs,
+    .profile-heading,
+    .info-link,
+    .dot-row button,
+    .personal fieldset:disabled label,
+    .hello-card small,
+    .coupon-row small
+  ) {
+  color: var(--muted);
+}
+[data-theme="dark"]
+  :is(.market-head .pop a, .market-head .pop button, .wish-page .wish-row a) {
+  color: var(--text);
+}
+[data-theme="dark"]
+  :is(
+    .locate em,
+    .market-head .join-market,
+    .forgot,
+    .support details a,
+    .profile-content summary,
+    .profile-content a:not(.primary),
+    .profile-heading svg,
+    .order-page summary,
+    .review-link,
+    .profile-content button:not(.primary, .blue-action),
+    .order-page button:not(.primary, .blue-action)
+  ) {
+  color: var(--link);
+}
+[data-theme="dark"]
+  :is(
+    .market-head .pop a:hover,
+    .market-head .pop button:hover,
+    .profile-menu [aria-current="page"],
+    .profile-menu a:hover,
+    .profile-menu button:hover
+  ) {
+  background: var(--raised);
+  color: var(--link);
+}
+[data-theme="dark"]
+  :is(
+    input:not([type="checkbox"], [type="radio"]),
+    select,
+    textarea,
+    .personal input:disabled
+  ) {
+  background: var(--canvas);
+  border-color: #4c607c;
+  color: var(--text);
+}
+[data-theme="dark"] .market-tools .search input {
+  background: transparent;
+}
+[data-theme="dark"] :is(input, textarea)::placeholder {
+  color: #a3b2ca;
+}
+[data-theme="dark"] :is(.coupon-row strong, .wish-price span) {
+  color: #69df9b;
+}
+[data-theme="dark"] [role="alert"] {
+  color: #ffafa3;
+}
+[data-theme="dark"] .store-footer {
+  background: #0a0e15;
+}
+[data-theme="dark"] .dot-row [aria-pressed="true"] i {
+  background: var(--link);
+}
+[data-theme="dark"] :is(.line, .wish-row, .ordered-product) .product-photo {
+  background-color: #edf1f6;
+  mix-blend-mode: normal;
+  background-blend-mode: multiply;
+  border-radius: 6px;
+}
+[data-theme="dark"] :focus-visible {
+  outline-color: var(--link);
+}

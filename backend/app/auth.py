@@ -1,7 +1,7 @@
 import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 
 import jwt
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response
@@ -292,35 +292,89 @@ async def profile(s: DB, uid: UID):
         id=uid,
         name=u.name,
         email=u.email,
+        mobile=u.mobile,
+        gender=u.gender,
         admin=await allowed(s, uid, "moderate"),
         manage_accounts=await allowed(s, uid, "accounts"),
         seller=await d.one(s, select(d.sellers).filter_by(user=uid)),
     )
 
 
+class ProfileUpdate(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=80)
+    mobile: str | None = Field(None, pattern=r"^\+?[0-9]{7,15}$")
+    gender: Literal["Male", "Female", "Non-binary"] | None = None
+
+
 @api.patch("/users/me")
-async def edit(
-    s: DB, uid: UID, name: Annotated[str, Body(embed=True, min_length=1, max_length=80)]
-):
-    await s.execute(update(d.users).filter_by(id=uid).values(name=name))
+async def edit(s: DB, uid: UID, body: ProfileUpdate):
+    changes = body.model_dump(exclude_unset=True)
+    check(changes, "No changes provided", 422)
+    if "name" in changes:
+        check(body.name and body.name.strip(), "Name is required", 422)
+        changes["name"] = changes["name"].strip()
+    await s.execute(update(d.users).filter_by(id=uid).values(**changes))
     return await profile(s, uid)
 
 
 @api.get("/addresses")
 async def addresses(s: DB, uid: UID):
-    return await d.rows(s, select(d.addresses).filter_by(user=uid))
+    return await d.rows(
+        s, select(d.addresses).filter_by(user=uid).order_by(d.addresses.c.id.desc())
+    )
+
+
+class DeliveryDetails(BaseModel, str_strip_whitespace=True, extra="forbid"):
+    kind: Literal["Home", "Work", "Other"]
+    recipient: str = Field(min_length=1, max_length=80)
+    phone: str = Field(pattern=r"^[0-9]{10}$")
+    street: str = Field(min_length=3, max_length=200)
+    city: str = Field(min_length=1, max_length=60)
+    state: str = Field(min_length=1, max_length=60)
+    pin: str = Field(pattern=r"^[1-9][0-9]{5}$")
+
+    def values(self):
+        address = (
+            f"{self.recipient}, {self.phone}, {self.street}, "
+            f"{self.city}, {self.state} - {self.pin}"
+        )
+        return {"address": address, "details": self.model_dump()}
+
+
+class CheckoutAddress(BaseModel, str_strip_whitespace=True, extra="forbid"):
+    address: str = Field(min_length=8, max_length=500)
+
+    def values(self):
+        return {"address": self.address, "details": None}
 
 
 @api.post("/addresses")
 async def address(
     s: DB,
     uid: UID,
-    address: Annotated[str, Body(embed=True, min_length=8, max_length=500)],
+    data: DeliveryDetails | CheckoutAddress,
 ):
-    return {"id": await d.add(s, d.addresses, user=uid, address=address)}
+    return {"id": await d.add(s, d.addresses, user=uid, **data.values())}
+
+
+@api.put("/addresses/{id}")
+async def edit_address(
+    id: int, data: DeliveryDetails | CheckoutAddress, s: DB, uid: UID
+):
+    changed = await s.scalar(
+        update(d.addresses)
+        .filter_by(id=id, user=uid)
+        .values(**data.values())
+        .returning(d.addresses.c.id)
+    )
+    check(changed, "Address not found", 404)
+    return {"id": changed}
 
 
 @api.delete("/addresses/{id}")
 async def remove_address(id: int, s: DB, uid: UID):
-    await s.execute(d.addresses.delete().filter_by(id=id, user=uid))
+    removed = await s.scalar(
+        d.addresses.delete().filter_by(id=id, user=uid).returning(d.addresses.c.id)
+    )
+    check(removed, "Address not found", 404)
     return {"ok": True}

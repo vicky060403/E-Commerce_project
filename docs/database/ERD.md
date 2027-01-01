@@ -127,6 +127,8 @@ id PK | INTEGER | False |  |
 created  | DATETIME | False | now() |
 email  | TEXT | False |  |
 password  | TEXT | False |  |
+mobile  | TEXT | True |  |
+gender  | TEXT | True |  |
 name  | TEXT | False |  |
 active  | BOOLEAN | False | true |
 verified  | BOOLEAN | False | false |

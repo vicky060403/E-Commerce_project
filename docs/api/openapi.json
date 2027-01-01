@@ -328,7 +328,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Body_edit_api_v1_users_me_patch"
+                "$ref": "#/components/schemas/ProfileUpdate"
               }
             }
           },
@@ -378,7 +378,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Body_address_api_v1_addresses_post"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DeliveryDetails"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CheckoutAddress"
+                  }
+                ],
+                "title": "Data"
               }
             }
           },
@@ -407,6 +415,59 @@
       }
     },
     "/api/v1/addresses/{id}": {
+      "put": {
+        "summary": "Edit Address",
+        "operationId": "edit_address_api_v1_addresses__id__put",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DeliveryDetails"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CheckoutAddress"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "summary": "Remove Address",
         "operationId": "remove_address_api_v1_addresses__id__delete",
@@ -1417,6 +1478,22 @@
               "default": "",
               "title": "Code"
             }
+          },
+          {
+            "name": "listing",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Listing"
+            }
           }
         ],
         "responses": {
@@ -1624,6 +1701,41 @@
               "type": "boolean",
               "default": false,
               "title": "Expand"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(|recent|older|[12][0-9]{3})$",
+              "default": "",
+              "title": "Period"
             }
           }
         ],
@@ -2392,21 +2504,6 @@
         ],
         "title": "Adjustment"
       },
-      "Body_address_api_v1_addresses_post": {
-        "properties": {
-          "address": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 8,
-            "title": "Address"
-          }
-        },
-        "type": "object",
-        "required": [
-          "address"
-        ],
-        "title": "Body_address_api_v1_addresses_post"
-      },
       "Body_apply_api_v1_sellers_post": {
         "properties": {
           "name": {
@@ -2436,21 +2533,6 @@
           "qty"
         ],
         "title": "Body_change_api_v1_cart__id__put"
-      },
-      "Body_edit_api_v1_users_me_patch": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 80,
-            "minLength": 1,
-            "title": "Name"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "title": "Body_edit_api_v1_users_me_patch"
       },
       "Body_forgot_api_v1_auth_forgot_post": {
         "properties": {
@@ -2545,6 +2627,18 @@
       },
       "Checkout": {
         "properties": {
+          "listing": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing"
+          },
           "address": {
             "type": "integer",
             "title": "Address"
@@ -2561,6 +2655,22 @@
           "address"
         ],
         "title": "Checkout"
+      },
+      "CheckoutAddress": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 8,
+            "title": "Address"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "address"
+        ],
+        "title": "CheckoutAddress"
       },
       "Contact": {
         "properties": {
@@ -2661,6 +2771,65 @@
           "brand"
         ],
         "title": "Create"
+      },
+      "DeliveryDetails": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Home",
+              "Work",
+              "Other"
+            ],
+            "title": "Kind"
+          },
+          "recipient": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Recipient"
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^[0-9]{10}$",
+            "title": "Phone"
+          },
+          "street": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Street"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "City"
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "State"
+          },
+          "pin": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{5}$",
+            "title": "Pin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "recipient",
+          "phone",
+          "street",
+          "city",
+          "state",
+          "pin"
+        ],
+        "title": "DeliveryDetails"
       },
       "HTTPValidationError": {
         "properties": {
@@ -2775,6 +2944,53 @@
           "brand"
         ],
         "title": "Product"
+      },
+      "ProfileUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "mobile": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\+?[0-9]{7,15}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mobile"
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "Male",
+                  "Female",
+                  "Non-binary"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gender"
+          }
+        },
+        "type": "object",
+        "title": "ProfileUpdate"
       },
       "Proof": {
         "properties": {

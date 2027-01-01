@@ -1,11 +1,20 @@
 import secrets
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, Header, HTTPException, Request, Response
+from fastapi import (
+    APIRouter,
+    Body,
+    Depends,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+)
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app import db as d
@@ -139,7 +148,7 @@ def pricing(lines, percent):
     }
 
 
-async def quote(s, cid, code, lock=False):
+async def quote(s, cid, code, lock=False, listing=None):
     x = d.cart.c
     q = (
         offers()
@@ -147,6 +156,8 @@ async def quote(s, cid, code, lock=False):
         .where(x.cart == cid, x.listing == listing_col.id)
         .order_by(listing_col.id)
     )
+    if listing is not None:
+        q = q.where(x.listing == listing)
     if lock:
         await s.execute(
             select(listing_col.id)
@@ -174,8 +185,8 @@ async def quote(s, cid, code, lock=False):
 
 
 @api.get("/cart")
-async def cart(s: DB, cid: CID, code: str = ""):
-    lines, total, _ = await quote(s, cid, code)
+async def cart(s: DB, cid: CID, code: str = "", listing: int | None = None):
+    lines, total, _ = await quote(s, cid, code, listing=listing)
     return dict(lines=lines, **total)
 
 
@@ -185,6 +196,7 @@ async def coupons(s: DB):
 
 
 class Checkout(BaseModel):
+    listing: int | None = Field(None, gt=0)
     address: int
     code: str = Field("", max_length=60)
 
@@ -232,15 +244,25 @@ async def checkout(s, uid, data, key):
     cid = await basket(s, str(uid), uid)
     previous = await d.one(s, select(d.keys).filter_by(user=uid, key=key))
     if previous:
-        check(previous.request == data.model_dump_json(), "Key already used", 409)
+        check(
+            previous.request == data.model_dump_json(exclude_none=True),
+            "Key already used",
+            409,
+        )
         return await d.lookup(s, d.orders, previous.order_id)
     address = await d.lookup(s, d.addresses, data.address)
     check(address and address.user == uid)
-    lines, totals, coupon = await quote(s, cid, data.code, True)
+    lines, totals, coupon = await quote(s, cid, data.code, True, data.listing)
     check(
         lines
         and len(lines)
-        == await s.scalar(select(func.count()).select_from(d.cart).filter_by(cart=cid)),
+        == (
+            1
+            if data.listing
+            else await s.scalar(
+                select(func.count()).select_from(d.cart).filter_by(cart=cid)
+            )
+        ),
         "Empty cart or unavailable items",
         409,
     )
@@ -254,7 +276,12 @@ async def checkout(s, uid, data, key):
         expires=now() + timedelta(minutes=15),
     )
     await d.add(
-        s, d.keys, user=uid, key=key, request=data.model_dump_json(), order_id=oid
+        s,
+        d.keys,
+        user=uid,
+        key=key,
+        request=data.model_dump_json(exclude_none=True),
+        order_id=oid,
     )
     if coupon:
         await d.add(s, d.uses, user=uid, coupon=coupon.id, order_id=oid)
@@ -281,7 +308,10 @@ async def checkout(s, uid, data, key):
         await stock(s, line, oid, "hold")
     await d.add(s, d.payments, order_id=oid)
     await record(s, oid, uid, "PENDING_PAYMENT")
-    await clear(s, cid)
+    if data.listing:
+        await s.execute(delete(d.cart).filter_by(cart=cid, listing=data.listing))
+    else:
+        await clear(s, cid)
     return await d.lookup(s, d.orders, oid)
 
 
@@ -296,14 +326,50 @@ async def order(
 
 
 @api.get("/orders")
-async def orders(s: DB, uid: UID, before: int = 2147483647, expand: bool = False):
+async def orders(
+    s: DB,
+    uid: UID,
+    before: int = 2147483647,
+    expand: bool = False,
+    q: str = Query("", max_length=100),
+    status: list[str] = Query(default=[]),
+    period: str = Query("", pattern="^(|recent|older|[12][0-9]{3})$"),
+):
+    o = d.orders.c
+    stmt = select(d.orders).where(o.user == uid, o.id < before)
+    if status:
+        stmt = stmt.where(o.status.in_(status))
+    if q.strip():
+        term = q.strip()
+        matches = (
+            select(d.items.c.id)
+            .where(
+                d.items.c.order_id == o.id,
+                or_(
+                    d.items.c.title.icontains(term, autoescape=True),
+                    d.items.c.store.icontains(term, autoescape=True),
+                ),
+            )
+            .exists()
+        )
+        number = term.removeprefix("#")
+        if number.isascii() and number.isdigit() and int(number) <= 2147483647:
+            stmt = stmt.where(or_(matches, o.id == int(number)))
+        else:
+            stmt = stmt.where(matches)
+    if period == "recent":
+        stmt = stmt.where(o.created >= now() - timedelta(days=30))
+    elif period == "older":
+        stmt = stmt.where(o.created < datetime(now().year - 2, 1, 1, tzinfo=UTC))
+    elif period:
+        year = int(period)
+        stmt = stmt.where(
+            o.created >= datetime(year, 1, 1, tzinfo=UTC),
+            o.created < datetime(year + 1, 1, 1, tzinfo=UTC),
+        )
     page = await d.rows(
         s,
-        select(d.orders)
-        .filter_by(user=uid)
-        .where(d.orders.c.id < before)
-        .order_by(d.orders.c.id.desc())
-        .limit(50),
+        stmt.order_by(d.orders.c.id.desc()).limit(50),
     )
 
     if not expand:
@@ -312,11 +378,24 @@ async def orders(s: DB, uid: UID, before: int = 2147483647, expand: bool = False
     for table in (d.items, d.shipments, d.payments, d.history):
         for order in result.values():
             order[table.name] = []
+        related = select(table)
+        if table is d.items:
+            v = d.variants.c
+            image = (
+                select(d.images.c.url)
+                .where(d.images.c.product == v.product)
+                .order_by(d.images.c.id)
+                .limit(1)
+                .scalar_subquery()
+            )
+            related = (
+                select(table, v.product, image.label("image"))
+                .join_from(table, d.listings, listing_col.id == table.c.listing)
+                .join(d.variants, v.id == listing_col.variant)
+            )
         for row in await d.rows(
             s,
-            select(table)
-            .where(table.c.order_id.in_(result.keys()))
-            .order_by(table.c.id),
+            related.where(table.c.order_id.in_(result.keys())).order_by(table.c.id),
         ):
             result[row.order_id][table.name].append(row)
     return list(result.values())
