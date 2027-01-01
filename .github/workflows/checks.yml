@@ -33,18 +33,26 @@ jobs:
           uv run alembic upgrade head
           uv run alembic check
           uv run python -m app.seed
-      - working-directory: frontend
+      - name: Install locked frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Frontend lint and unit tests
+        working-directory: frontend
+        run: npm run lint && npm test
+      - name: Build storefront
+        working-directory: frontend
+        run: npm run build
+      - name: Install Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Browser acceptance tests
+        working-directory: frontend
         run: |
-          npm ci
-          npm run lint
-          npm test
-          npm run build
-          npx playwright install --with-deps chromium
           (cd ../backend && uv run uvicorn app.main:app) > /tmp/api.log 2>&1 &
           npm run dev -- --host 127.0.0.1 > /tmp/vite.log 2>&1 &
           curl --fail --retry 10 --retry-connrefused http://127.0.0.1:8000/health
           curl --fail --retry 10 --retry-connrefused http://127.0.0.1:5173
-          npm run e2e -- --workers=1
+          npm run e2e -- --workers=1 --reporter=github,line
       - run: docker compose build api web
       - uses: actions/upload-artifact@v4
         with:
