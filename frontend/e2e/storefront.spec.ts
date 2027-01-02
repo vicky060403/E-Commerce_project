@@ -48,12 +48,15 @@ test("Morrow toggles the theme without leaving the current page", async ({
   );
 });
 test("marketplace header and recently viewed products", async ({ page }) => {
+  page.setDefaultTimeout(10000);
   await page.goto("/");
   await page.getByRole("button", { name: /Select delivery location/ }).click();
   await page.getByLabel("Delivery PIN").fill("560001");
   await page.getByText("Save location").click();
   await expect(page.getByText("560001")).toBeVisible();
-  await page.getByLabel("Profile options").click();
+  const options = page.getByLabel("Profile options");
+  await options.click();
+  await expect(options).toHaveAttribute("aria-expanded", "true");
   await page.getByRole("button", { name: "Coupons", exact: true }).click();
   await expect(page.getByRole("dialog").getByText("HELLO10")).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
@@ -61,7 +64,10 @@ test("marketplace header and recently viewed products", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Ridge Weekender" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Home", exact: true }).first().click();
+  await page
+    .locator(".product-path")
+    .getByRole("link", { name: "Home", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Still looking for these?" }),
   ).toBeVisible();

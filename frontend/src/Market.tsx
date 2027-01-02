@@ -211,7 +211,7 @@ export function MarketHeader({
           <div
             className="flyout"
             onMouseLeave={() => {
-              if (menu === "account") close();
+              if (menu === "preview") close();
             }}
             onBlur={(e) => {
               if (!e.currentTarget.contains(e.relatedTarget)) close();
@@ -219,7 +219,10 @@ export function MarketHeader({
           >
             <Link
               onMouseEnter={() => {
-                if (matchMedia("(hover:hover)").matches) setMenu("account");
+                if (matchMedia("(hover:hover)").matches)
+                  setMenu((current) =>
+                    current === "account" ? current : "preview",
+                  );
               }}
               aria-label="Account"
               to="/account"
@@ -229,13 +232,13 @@ export function MarketHeader({
               <span>{me?.name || "Sign in"}</span>
             </Link>
             <button
-              aria-expanded={menu === "account"}
+              aria-expanded={menu === "account" || menu === "preview"}
               aria-label="Profile options"
               onClick={() => setMenu(menu === "account" ? "" : "account")}
             >
               <ChevronDown size={16} />
             </button>
-            {menu === "account" && (
+            {(menu === "account" || menu === "preview") && (
               <div
                 className="pop"
                 onClick={(e) => {

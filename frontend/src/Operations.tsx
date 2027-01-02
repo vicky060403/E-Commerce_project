@@ -1,6 +1,7 @@
 import { useData } from "./service";
 import { write, notify } from "./service";
 type Row = {
+  parent?: number;
   id: number;
   name: string;
   title: string;
@@ -67,6 +68,41 @@ export default function Operations({
     brands = useData<Row[]>("/brands");
   return (
     <>
+      {admin && (
+        <details>
+          <summary>Categories and subcategories</summary>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const fields = new FormData(form);
+              await write("/categories", {
+                name: fields.get("name"),
+                parent: Number(fields.get("parent")) || null,
+              });
+              form.reset();
+              notify("Category created.");
+            }}
+          >
+            <label>
+              Category name
+              <input name="name" required minLength={2} maxLength={80} />
+            </label>
+            <label>
+              Parent category
+              <select name="parent">
+                <option value="">Top level</option>
+                {categories?.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button>Create category</button>
+          </form>
+        </details>
+      )}
       {admin && (
         <details>
           <summary>Discount coupons</summary>
@@ -312,6 +348,9 @@ export default function Operations({
               <select name="category">
                 {categories?.map((x) => (
                   <option key={x.id} value={x.id}>
+                    {x.parent
+                      ? categories.find((y) => y.id === x.parent)?.name + " / "
+                      : ""}
                     {x.name}
                   </option>
                 ))}

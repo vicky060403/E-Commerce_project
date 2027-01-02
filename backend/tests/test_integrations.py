@@ -17,9 +17,15 @@ async def test_gateway_contract(monkeypatch):
     async def gateway(method, path, **kwargs):
         calls.append((method, path, kwargs))
         if path == "orders":
-            return {"id": "order_demo"}
+            return {"id": "order_demo", **kwargs["json"]}
         if path.endswith("refund"):
-            return {"id": "rfnd_demo", "status": "pending"}
+            return {
+                "id": "rfnd_demo",
+                "status": "pending",
+                "amount": 123,
+                "currency": "INR",
+                "payment_id": "pay_example",
+            }
         return {
             "id": "pay_example",
             "order_id": "order_demo",
@@ -48,6 +54,24 @@ async def test_gateway_contract(monkeypatch):
         "rfnd_demo",
     )
     assert calls[-1][2]["json"]["amount"] == 123
+    o.total = Decimal("12.34")
+
+    async def inconsistent(*args, **kwargs):
+        return dict(
+            id="pay_wrong",
+            order_id=p.gateway,
+            status="captured",
+            amount=1234,
+            currency="INR",
+        )
+
+    monkeypatch.setattr(payments, "gateway", inconsistent)
+    with pytest.raises(HTTPException, match="Payment reference mismatch"):
+        await adapter.verify(o, p, proof)
+    with pytest.raises(HTTPException, match="Invalid gateway order"):
+        await adapter.create(o)
+    with pytest.raises(HTTPException, match="Invalid gateway refund"):
+        await adapter.refund(p, SimpleNamespace(id=2, amount=Decimal("1.23")))
 
 
 def test_mail_transport(monkeypatch):

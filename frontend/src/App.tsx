@@ -135,6 +135,10 @@ function Retry({ label, retry }: { label: string; retry: () => void }) {
   );
 }
 function Shop() {
+  const categories =
+    useData<{ id: number; name: string; parent: number | null }[]>(
+      "/categories",
+    );
   const [params, set] = useSearchParams();
   const q = params.get("q") || "",
     category = params.get("category") || "",
@@ -174,6 +178,21 @@ function Shop() {
         <h2>
           {q ? "Results for “" + q + "”" : category || "Shop the collection"}
         </h2>
+        <select
+          aria-label="Product category"
+          value={category}
+          onChange={(e) => set({ ...filtersNow, category: e.target.value })}
+        >
+          <option value="">All categories</option>
+          {categories?.map((c) => (
+            <option key={c.id} value={c.name}>
+              {c.parent
+                ? categories.find((p) => p.id === c.parent)?.name + " / "
+                : ""}
+              {c.name}
+            </option>
+          ))}
+        </select>
         <select
           aria-label="Maximum price"
           value={maximum}

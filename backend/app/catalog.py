@@ -91,7 +91,11 @@ async def products(
             | p.title.icontains(q, autoescape=True)
         )
     if category:
-        stmt = stmt.where(c.name == category)
+        tree = (
+            select(c.id).where(c.name == category).cte("category_tree", recursive=True)
+        )
+        tree = tree.union(select(c.id).where(c.parent == tree.c.id))
+        stmt = stmt.where(p.category.in_(select(tree.c.id)))
     if brand:
         stmt = stmt.where(b.name == brand)
     if maximum is not None:
@@ -129,7 +133,20 @@ async def detail(id: int, s: DB):
 
 @api.get("/categories")
 async def categories(s: DB):
-    return await d.rows(s, select(d.categories))
+    return await d.rows(s, select(d.categories).order_by(c.name))
+
+
+class Category(BaseModel, str_strip_whitespace=True):
+    name: str = Field(min_length=2, max_length=80)
+    parent: int | None = Field(None, gt=0)
+
+
+@api.post("/categories", status_code=201)
+async def add_category(data: Category, s: DB, uid: UID):
+    check(await allowed(s, uid, "moderate"))
+    if data.parent:
+        check(await d.lookup(s, d.categories, data.parent), "Unknown parent", 422)
+    return {"id": await d.add(s, d.categories, **data.model_dump())}
 
 
 @api.get("/brands")

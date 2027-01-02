@@ -647,6 +647,32 @@
       }
     },
     {
+      "name": "Add Category",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Morrow",
+            "value": "1"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ],
+        "url": "{{base}}/api/v1/categories",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"{{name}}\", \"parent\": \"{{parent}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "Brands",
       "request": {
         "method": "GET",

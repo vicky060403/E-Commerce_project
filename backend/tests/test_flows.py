@@ -11,6 +11,30 @@ market = market_fixture
 
 
 @pytest.mark.asyncio
+async def test_subcategory_filter(market):
+    async with client() as buyer, client() as admin:
+        await login(buyer, "buyer")
+        await login(admin, "admin")
+        child = {"name": "Personal audio", "parent": 1}
+        assert (await buyer.post("categories", json=child)).status_code == 403
+        assert (
+            await admin.post("categories", json={**child, "parent": 9999})
+        ).status_code == 422
+        parent = (await admin.post("categories", json=child)).json()["id"]
+        leaf = (
+            await admin.post("categories", json={"name": "Over ear", "parent": parent})
+        ).json()["id"]
+        async with d.Session.begin() as s:
+            await s.execute(update(d.products).filter_by(id=1).values(category=leaf))
+        for category in ("Audio", "Personal audio", "Over ear"):
+            rows = (
+                await buyer.get("products", params={"category": category, "q": "Arc"})
+            ).json()
+            assert len(rows) == 2 and all(x["category"] == "Over ear" for x in rows)
+        assert (await buyer.get("products?category=Home&q=Arc")).json() == []
+
+
+@pytest.mark.asyncio
 async def test_address_book(market):
     async with client() as buyer, client() as other:
         await login(buyer, "buyer")

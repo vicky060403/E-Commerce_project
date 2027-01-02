@@ -91,6 +91,13 @@ async def handle(r, call_next):
         response = JSONResponse(json.loads(cached))
     else:
         response = await call_next(r)
+        if (
+            cache
+            and path == "/api/v1/categories"
+            and r.method == "POST"
+            and response.status_code == 201
+        ):
+            await cache.delete(path)
         if cache and cacheable and response.status_code == 200:
             payload = b"".join([part async for part in response.body_iterator])
             await cache.setex(path, 120, payload)

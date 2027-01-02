@@ -60,6 +60,7 @@ async def gateway(method, path, **kwargs):
 def signature(secret, data, value):
     check(
         secret
+        and value.isascii()
         and hmac.compare_digest(
             hmac.new(secret.encode(), data, hashlib.sha256).hexdigest(), value
         ),
@@ -70,10 +71,14 @@ def signature(secret, data, value):
 
 def matches(o, p, item):
     check(
-        item["order_id"] == p.gateway
-        and item["currency"] == "INR"
+        isinstance(item, dict)
+        and isinstance(item.get("id"), str)
+        and item["id"].startswith("pay_")
+        and item.get("order_id") == p.gateway
+        and item.get("currency") == "INR"
+        and type(item.get("amount")) is int
         and item["amount"] == minor(o)
-        and item["status"] == "captured",
+        and item.get("status") == "captured",
         "Capture mismatch",
         409,
     )
@@ -81,13 +86,21 @@ def matches(o, p, item):
 
 class Razor:
     async def create(self, o):
-        return (
-            await gateway(
-                "POST",
-                "orders",
-                json={"receipt": str(o.id), "amount": minor(o), "currency": "INR"},
-            )
-        )["id"]
+        result = await gateway(
+            "POST",
+            "orders",
+            json={"receipt": str(o.id), "amount": minor(o), "currency": "INR"},
+        )
+        check(
+            isinstance(result.get("id"), str)
+            and result["id"].startswith("order_")
+            and result.get("receipt") == str(o.id)
+            and result.get("currency") == "INR"
+            and result.get("amount") == minor(o),
+            "Invalid gateway order",
+            502,
+        )
+        return result["id"]
 
     async def verify(self, o, p, body):
         signature(
@@ -95,6 +108,7 @@ class Razor:
         )
         item = await gateway("GET", "payments/" + body.reference)
         matches(o, p, item)
+        check(item["id"] == body.reference, "Payment reference mismatch", 409)
         return item["id"]
 
     async def refund(self, p, r):
@@ -103,6 +117,16 @@ class Razor:
             f"payments/{p.reference}/refund",
             json={"amount": int(r.amount * 100)},
             headers={"X-Refund-Idempotency": f"morrow-refund-{r.id:012}"},
+        )
+        check(
+            isinstance(result.get("id"), str)
+            and result["id"].startswith("rfnd_")
+            and result.get("payment_id") == p.reference
+            and result.get("amount") == int(r.amount * 100)
+            and result.get("currency") == "INR"
+            and result.get("status") in ("pending", "processed", "failed"),
+            "Invalid gateway refund",
+            502,
         )
         return result["status"], result["id"]
 
